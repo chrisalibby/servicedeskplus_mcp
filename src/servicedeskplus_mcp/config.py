@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     SDP_TIMEOUT: float = 60.0
     SDP_VERIFY_SSL: bool = True
     SDP_TIMEZONE: str = "UTC"
+    SDP_DEFAULT_CLOSURE_CODE: str = ""
     SDP_TRANSPORT: str = "stdio"
     SDP_HTTP_HOST: str = "127.0.0.1"
     SDP_HTTP_PORT: int = 8000

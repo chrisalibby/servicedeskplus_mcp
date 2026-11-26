@@ -377,3 +377,25 @@ async def test_add_problem_task_unknown_email_returns_error_without_posting() ->
     )
     assert "error" in result
     assert not route.called
+
+
+@respx.mock
+async def test_close_problem_posts_comment_as_note_then_closes() -> None:
+    note = respx.post(f"{BASE}/problems/7/notes").mock(
+        return_value=httpx.Response(200, json={"note": {"id": "1"}})
+    )
+    close = respx.put(f"{BASE}/problems/7").mock(
+        return_value=httpx.Response(200, json={"problem": {"id": "7"}})
+    )
+    await get_tool("close_problem").fn(problem_id="PR-7", closure_comments="<p>done</p>")
+    assert decode_body(note.calls[0]) == {"note": {"description": "<p>done</p>"}}
+    assert decode_body(close.calls[0]) == {"problem": {"status": {"name": "Closed"}}}
+
+
+@respx.mock
+async def test_close_problem_does_not_close_when_note_fails() -> None:
+    respx.post(f"{BASE}/problems/7/notes").mock(return_value=httpx.Response(400, json={}))
+    close = respx.put(f"{BASE}/problems/7").mock(return_value=httpx.Response(200, json={}))
+    result = await get_tool("close_problem").fn(problem_id="7", closure_comments="x")
+    assert "not closed" in result["failed_step"]
+    assert not close.called

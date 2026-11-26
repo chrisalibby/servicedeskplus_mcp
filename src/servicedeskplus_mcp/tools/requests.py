@@ -8,6 +8,7 @@ from typing import Annotated, Any
 from mcp.server.fastmcp import FastMCP
 
 from ..client import get_client
+from ..config import settings
 from ._util import (
     and_criteria,
     date_to_epoch_ms,
@@ -197,7 +198,9 @@ def register(app: FastMCP) -> None:
     @app.tool()
     async def close_request(
         request_id: Annotated[str, "Request ID to close"],
-        closure_code: Annotated[str, "Closure code name (optional — omit if not configured)"] = "",
+        closure_code: Annotated[
+            str, "Closure code name, e.g. 'Success'. Defaults to SDP_DEFAULT_CLOSURE_CODE."
+        ] = "",
         closure_comments: Annotated[
             str,
             "Comments explaining closure (max 250 characters on this instance — "
@@ -211,6 +214,7 @@ def register(app: FastMCP) -> None:
                 "instance rejects closure comments over ~250 characters. Shorten the "
                 "comment and add the full detail as a note via add_request_note instead."
             }
+        closure_code = closure_code or settings.SDP_DEFAULT_CLOSURE_CODE
         request: dict[str, Any] = {"status": {"name": "Closed"}}
         if closure_code or closure_comments:
             request["closure_info"] = {

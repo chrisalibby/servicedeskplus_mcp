@@ -92,14 +92,22 @@ def register(app: FastMCP) -> None:
     @app.tool()
     async def close_problem(
         problem_id: Annotated[str, "Problem ID to close"],
-        closure_comments: Annotated[str, "Comments explaining closure"] = "",
+        closure_comments: Annotated[
+            str, "Comments explaining closure; posted as a problem note (HTML supported)"
+        ] = "",
     ) -> dict[str, Any]:
-        """Close a problem record."""
-        problem: dict[str, Any] = {"status": {"name": "Closed"}}
-        if closure_comments:
-            problem["closure_comments"] = closure_comments
+        """Close a problem record. SDP rejects closure_comments on the problem itself
+        ("Extra key found in JSON"), so the comment is posted as a note first."""
+        pid = normalize_id(problem_id)
         async with get_client() as c:
-            return await c.put(f"/problems/{problem_id}", {"problem": problem})
+            if closure_comments:
+                note = await c.post(
+                    f"/problems/{pid}/notes",
+                    {"note": {"description": strip_cdata(closure_comments)}},
+                )
+                if "error" in note:
+                    return {**note, "failed_step": "post closure comment as note; not closed"}
+            return await c.put(f"/problems/{pid}", {"problem": {"status": {"name": "Closed"}}})
 
     @app.tool()
     async def delete_problem(

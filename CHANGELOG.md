@@ -13,11 +13,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); dates are YYYY-
 - Unit tests no longer pick up a real `SDP_API_KEY` exported in the shell.
 - **GET retries could stall for minutes.** Each of three attempts waited a full `SDP_TIMEOUT`. Retries now share a total budget of 1.5 × `SDP_TIMEOUT`.
 - **`pickup_request` always failed** with "Extra parameter(s) not allowed": it sent an empty `input_data` body. It now sends a bodyless PUT.
+- **`close_problem` rejected `closure_comments`** ("Extra key found in JSON"). The comment is now posted as a problem note, then the problem is closed; if the note fails, the problem is left open.
 - Errors now include the HTTP method and path (`request`), and a successful response that isn't JSON returns an error with the start of the body instead of raising.
 
 ### Added
 
 - `SDP_TIMEZONE` configuration setting.
+- `SDP_DEFAULT_CLOSURE_CODE` setting: the closure code `close_request` uses when the caller doesn't pass one.
 - Technician and task-owner parameters on problems, changes, releases, projects and request tasks accept an email address (resolved via `/technicians`), display name, or numeric ID. Previously only requests resolved email addresses.
 
 ## [0.2.0] — 2026-08-01

@@ -84,6 +84,7 @@ cp .env.example .env
 | `SDP_PORTAL_ID` | no | `` | Portal name for multi-portal setups |
 | `SDP_TIMEOUT` | no | `60` | Request timeout in seconds |
 | `SDP_VERIFY_SSL` | no | `true` | Set `false` for self-signed certificates |
+| `SDP_DEFAULT_CLOSURE_CODE` | no | `` | Closure code `close_request` uses when none is given (e.g. `Success`). Set it if your instance requires a closure code to close. |
 | `SDP_TIMEZONE` | no | `UTC` | IANA timezone of your SDP instance (e.g. `America/New_York`). Plain dates passed to tools (contract dates, request date filters) are interpreted in this zone. |
 
 **HTTPS / self-signed certificates:** If your SDP runs on port 443 with an internal CA or self-signed cert, set `SDP_PORT=443` and `SDP_VERIFY_SSL=false`.

@@ -1,6 +1,7 @@
 """Comprehensive tests for service request (ticket) tools."""
 
 import httpx
+import pytest
 import respx
 
 from .conftest import BASE, decode_body, decode_get_params, get_tool
@@ -946,3 +947,16 @@ async def test_reject_request_payload_shape() -> None:
     payload = decode_body(route.calls[0])
     assert payload["approval"] == {}
     assert route.called
+
+
+@respx.mock
+async def test_close_request_uses_default_closure_code(monkeypatch: pytest.MonkeyPatch) -> None:
+    from servicedeskplus_mcp.config import settings
+
+    monkeypatch.setattr(settings, "SDP_DEFAULT_CLOSURE_CODE", "Success")
+    route = respx.put(f"{BASE}/requests/7").mock(
+        return_value=httpx.Response(200, json={"request": {"id": "7"}})
+    )
+    await get_tool("close_request").fn(request_id="7")
+    info = decode_body(route.calls[0])["request"]["closure_info"]
+    assert info["closure_code"] == {"name": "Success"}
