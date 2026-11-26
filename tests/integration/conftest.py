@@ -1,5 +1,6 @@
 """Shared fixtures for integration tests against a live SDP instance."""
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +15,7 @@ from servicedeskplus_mcp.config import Settings
 _env_file = Path(__file__).parents[2] / ".env"
 _env = dotenv_values(_env_file) if _env_file.exists() else {}
 
-_key = _env.get("SDP_API_KEY", "")
+_key = os.environ.get("SDP_LIVE_API_KEY") or _env.get("SDP_API_KEY") or ""
 _server = _env.get("SDP_SERVER", "")
 _live = bool(_key and _server and _key != "your-api-key-here")
 
@@ -31,7 +32,7 @@ def _live_settings() -> Settings:
     return Settings(
         SDP_SERVER=_env.get("SDP_SERVER") or "localhost",
         SDP_PORT=int(_env.get("SDP_PORT") or 8080),
-        SDP_API_KEY=_env.get("SDP_API_KEY") or "",
+        SDP_API_KEY=_key,
         SDP_PORTAL_ID=_env.get("SDP_PORTAL_ID") or "",
         SDP_TIMEOUT=float(_env.get("SDP_TIMEOUT") or 30),
         SDP_VERIFY_SSL=(_env.get("SDP_VERIFY_SSL") or "true").lower() != "false",

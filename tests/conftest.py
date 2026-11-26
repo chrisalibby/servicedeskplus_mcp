@@ -8,11 +8,15 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 import respx
 
-# Ensure settings can be constructed without a real .env
-os.environ.setdefault("SDP_SERVER", "sdp.test.local")
-os.environ.setdefault("SDP_PORT", "8080")
-os.environ.setdefault("SDP_API_KEY", "test-api-key")
-os.environ.setdefault("SDP_PORTAL_ID", "")
+# Force test values: a real SDP_API_KEY exported in the shell (e.g. via Claude Code
+# settings) would otherwise leak into unit tests. Integration tests read the real key
+# back from SDP_LIVE_API_KEY.
+if os.environ.get("SDP_API_KEY") and "SDP_LIVE_API_KEY" not in os.environ:
+    os.environ["SDP_LIVE_API_KEY"] = os.environ["SDP_API_KEY"]
+os.environ["SDP_SERVER"] = "sdp.test.local"
+os.environ["SDP_PORT"] = "8080"
+os.environ["SDP_API_KEY"] = "test-api-key"
+os.environ["SDP_PORTAL_ID"] = ""
 
 BASE = "http://sdp.test.local:8080/api/v3"
 
