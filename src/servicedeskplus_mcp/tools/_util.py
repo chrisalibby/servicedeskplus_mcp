@@ -82,3 +82,16 @@ async def resolve_ref(
                 "error": f"Ambiguous match for '{value}' on {path} — close matches: {names}"
             }
     return {"error": f"No match found for '{value}' on {path}"}
+
+
+async def technician_ref(value: str, client: SDPClient | None = None) -> dict[str, Any]:
+    """Resolve a technician given as numeric ID, email, or display name."""
+    value = value.strip()
+    if value.isdigit():
+        return {"id": value}
+    if "@" not in value:
+        return {"name": value}
+    if client is None:
+        async with SDPClient() as c:
+            return await technician_ref(value, c)
+    return await resolve_ref(client, "/technicians", "technicians", value, name_field="email_id")

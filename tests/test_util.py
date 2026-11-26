@@ -12,6 +12,7 @@ from servicedeskplus_mcp.tools._util import (
     normalize_id,
     resolve_ref,
     strip_cdata,
+    technician_ref,
 )
 
 from .conftest import BASE
@@ -123,3 +124,19 @@ def test_date_defaults_to_utc(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_date_passthrough_and_explicit_offset() -> None:
     assert date_to_epoch_ms("1796101200000") == "1796101200000"
     assert date_to_epoch_ms("2026-12-01T00:00:00+00:00", end_of_day=True) == "1796083200000"
+
+
+async def test_technician_ref_id_and_name_need_no_lookup() -> None:
+    assert await technician_ref("17702") == {"id": "17702"}
+    assert await technician_ref(" Jane Smith ") == {"name": "Jane Smith"}
+
+
+@respx.mock
+async def test_technician_ref_resolves_email() -> None:
+    route = respx.get(f"{BASE}/technicians").mock(
+        return_value=httpx.Response(200, json={
+            "technicians": [{"id": "10", "email_id": "jsmith@example.com"}]
+        })
+    )
+    assert await technician_ref("jsmith@example.com") == {"id": "10"}
+    assert route.called

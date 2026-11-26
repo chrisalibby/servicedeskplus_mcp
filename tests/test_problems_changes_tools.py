@@ -348,3 +348,32 @@ async def test_list_change_approval_levels_url() -> None:
     )
     await get_tool("list_change_approval_levels").fn(change_id="1")
     assert route.called
+
+
+@respx.mock
+async def test_create_problem_resolves_technician_email() -> None:
+    respx.get(f"{BASE}/technicians").mock(
+        return_value=httpx.Response(200, json={
+            "technicians": [{"id": "10", "email_id": "jsmith@example.com"}]
+        })
+    )
+    route = respx.post(f"{BASE}/problems").mock(
+        return_value=httpx.Response(200, json={"problem": {"id": "1"}})
+    )
+    await get_tool("create_problem").fn(title="t", technician="jsmith@example.com")
+    assert decode_body(route.calls[0])["problem"]["technician"] == {"id": "10"}
+
+
+@respx.mock
+async def test_add_problem_task_unknown_email_returns_error_without_posting() -> None:
+    respx.get(f"{BASE}/technicians").mock(
+        return_value=httpx.Response(200, json={"technicians": []})
+    )
+    route = respx.post(f"{BASE}/problems/1/tasks").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    result = await get_tool("add_problem_task").fn(
+        problem_id="1", title="t", assigned_to="nobody@example.com"
+    )
+    assert "error" in result
+    assert not route.called

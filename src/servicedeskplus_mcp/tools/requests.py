@@ -7,16 +7,15 @@ from typing import Annotated, Any
 
 from mcp.server.fastmcp import FastMCP
 
-from ..client import SDPClient, get_client
-from ._util import and_criteria, date_to_epoch_ms, normalize_id, resolve_ref, strip_cdata
-
-
-async def _technician_ref(client: SDPClient, technician: str) -> dict[str, Any]:
-    if "@" not in technician:
-        return {"name": technician}
-    return await resolve_ref(
-        client, "/technicians", "technicians", technician, name_field="email_id"
-    )
+from ..client import get_client
+from ._util import (
+    and_criteria,
+    date_to_epoch_ms,
+    normalize_id,
+    resolve_ref,
+    strip_cdata,
+    technician_ref,
+)
 
 
 def register(app: FastMCP) -> None:
@@ -134,7 +133,7 @@ def register(app: FastMCP) -> None:
             request["group"] = {"name": group}
         async with get_client() as c:
             if technician:
-                tech = await _technician_ref(c, technician)
+                tech = await technician_ref(technician, c)
                 if "error" in tech:
                     return tech
                 request["technician"] = tech
@@ -189,7 +188,7 @@ def register(app: FastMCP) -> None:
             request["group"] = {"name": group}
         async with get_client() as c:
             if technician:
-                tech = await _technician_ref(c, technician)
+                tech = await technician_ref(technician, c)
                 if "error" in tech:
                     return tech
                 request["technician"] = tech
@@ -337,7 +336,7 @@ def register(app: FastMCP) -> None:
         if group:
             request["group"] = {"name": group}
         async with get_client() as c:
-            tech = await _technician_ref(c, technician)
+            tech = await technician_ref(technician, c)
             if "error" in tech:
                 return tech
             request["technician"] = tech
@@ -509,14 +508,17 @@ def register(app: FastMCP) -> None:
         request_id: Annotated[str, "Request ID"],
         title: Annotated[str, "Task title"],
         description: Annotated[str, "Task description"] = "",
-        assigned_to: Annotated[str, "Technician login name to assign task"] = "",
+        assigned_to: Annotated[str, "Task owner: technician email, display name, or ID"] = "",
     ) -> dict[str, Any]:
         """Add a task to a service request."""
         task: dict[str, Any] = {"title": title}
         if description:
             task["description"] = description
         if assigned_to:
-            task["owner"] = {"name": assigned_to}
+            ref = await technician_ref(assigned_to)
+            if "error" in ref:
+                return ref
+            task["owner"] = ref
         async with get_client() as c:
             return await c.post(f"/requests/{normalize_id(request_id)}/tasks", {"task": task})
 
@@ -536,7 +538,7 @@ def register(app: FastMCP) -> None:
         task_id: Annotated[str, "Task ID"],
         title: Annotated[str, "Updated task title"] = "",
         description: Annotated[str, "Updated task description"] = "",
-        assigned_to: Annotated[str, "New technician login name to assign task"] = "",
+        assigned_to: Annotated[str, "New task owner: technician email, display name, or ID"] = "",
         status: Annotated[str, "New task status name, e.g. 'Open', 'Closed'"] = "",
     ) -> dict[str, Any]:
         """Update a task on a service request."""
@@ -546,7 +548,10 @@ def register(app: FastMCP) -> None:
         if description:
             task["description"] = description
         if assigned_to:
-            task["owner"] = {"name": assigned_to}
+            ref = await technician_ref(assigned_to)
+            if "error" in ref:
+                return ref
+            task["owner"] = ref
         if status:
             task["status"] = {"name": status}
         rid = normalize_id(request_id)

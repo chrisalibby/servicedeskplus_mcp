@@ -18,6 +18,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); dates are YYYY-
 ### Added
 
 - `SDP_TIMEZONE` configuration setting.
+- Technician and task-owner parameters on problems, changes, releases, projects and request tasks accept an email address (resolved via `/technicians`), display name, or numeric ID. Previously only requests resolved email addresses.
 
 ## [0.2.0] — 2026-08-01
 

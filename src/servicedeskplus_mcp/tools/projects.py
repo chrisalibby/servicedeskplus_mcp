@@ -6,7 +6,7 @@ from typing import Annotated, Any
 from mcp.server.fastmcp import FastMCP
 
 from ..client import get_client
-from ._util import strip_cdata
+from ._util import strip_cdata, technician_ref
 
 
 def register(app: FastMCP) -> None:
@@ -133,14 +133,17 @@ def register(app: FastMCP) -> None:
         project_id: Annotated[str, "Project ID"],
         title: Annotated[str, "Task title"],
         description: Annotated[str, "Task description"] = "",
-        assigned_to: Annotated[str, "Technician login name to assign task"] = "",
+        assigned_to: Annotated[str, "Task owner: technician email, display name, or ID"] = "",
     ) -> dict[str, Any]:
         """Add a task to a project record. Unlike release tasks, stage is not mandatory here."""
         task: dict[str, Any] = {"title": title}
         if description:
             task["description"] = description
         if assigned_to:
-            task["owner"] = {"name": assigned_to}
+            ref = await technician_ref(assigned_to)
+            if "error" in ref:
+                return ref
+            task["owner"] = ref
         async with get_client() as c:
             return await c.post(f"/projects/{project_id}/tasks", {"task": task})
 

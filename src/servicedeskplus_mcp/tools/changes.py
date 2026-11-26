@@ -6,7 +6,7 @@ from typing import Annotated, Any
 from mcp.server.fastmcp import FastMCP
 
 from ..client import get_client
-from ._util import normalize_id, strip_cdata
+from ._util import normalize_id, strip_cdata, technician_ref
 
 
 def register(app: FastMCP) -> None:
@@ -51,7 +51,7 @@ def register(app: FastMCP) -> None:
         ] = "",
         change_type: Annotated[str, "Change type, e.g. 'Standard', 'Emergency'"] = "",
         priority: Annotated[str, "Priority name"] = "",
-        technician: Annotated[str, "Assigned technician login name"] = "",
+        technician: Annotated[str, "Assigned technician: email, display name, or ID"] = "",
         scheduled_start: Annotated[str, "Scheduled start time (ISO 8601)"] = "",
         scheduled_end: Annotated[str, "Scheduled end time (ISO 8601)"] = "",
     ) -> dict[str, Any]:
@@ -64,7 +64,10 @@ def register(app: FastMCP) -> None:
         if priority:
             change["priority"] = {"name": priority}
         if technician:
-            change["technician"] = {"name": technician}
+            ref = await technician_ref(technician)
+            if "error" in ref:
+                return ref
+            change["technician"] = ref
         if scheduled_start:
             change["scheduled_start_time"] = {"value": scheduled_start}
         if scheduled_end:
@@ -81,7 +84,7 @@ def register(app: FastMCP) -> None:
         ] = "",
         status: Annotated[str, "New status name"] = "",
         priority: Annotated[str, "New priority name"] = "",
-        technician: Annotated[str, "New assigned technician login name"] = "",
+        technician: Annotated[str, "New assigned technician: email, display name, or ID"] = "",
     ) -> dict[str, Any]:
         """Update an existing change record."""
         change: dict[str, Any] = {}
@@ -94,7 +97,10 @@ def register(app: FastMCP) -> None:
         if priority:
             change["priority"] = {"name": priority}
         if technician:
-            change["technician"] = {"name": technician}
+            ref = await technician_ref(technician)
+            if "error" in ref:
+                return ref
+            change["technician"] = ref
         async with get_client() as c:
             return await c.put(f"/changes/{change_id}", {"change": change})
 
@@ -210,14 +216,17 @@ def register(app: FastMCP) -> None:
         change_id: Annotated[str, "Change ID"],
         title: Annotated[str, "Task title"],
         description: Annotated[str, "Task description"] = "",
-        assigned_to: Annotated[str, "Technician login name to assign task"] = "",
+        assigned_to: Annotated[str, "Task owner: technician email, display name, or ID"] = "",
     ) -> dict[str, Any]:
         """Add a task to a change record."""
         task: dict[str, Any] = {"title": title}
         if description:
             task["description"] = description
         if assigned_to:
-            task["owner"] = {"name": assigned_to}
+            ref = await technician_ref(assigned_to)
+            if "error" in ref:
+                return ref
+            task["owner"] = ref
         async with get_client() as c:
             return await c.post(f"/changes/{change_id}/tasks", {"task": task})
 
@@ -236,7 +245,7 @@ def register(app: FastMCP) -> None:
         task_id: Annotated[str, "Task ID"],
         title: Annotated[str, "Updated task title"] = "",
         description: Annotated[str, "Updated task description"] = "",
-        assigned_to: Annotated[str, "New technician login name to assign task"] = "",
+        assigned_to: Annotated[str, "New task owner: technician email, display name, or ID"] = "",
         status: Annotated[str, "New task status name, e.g. 'Open', 'Closed'"] = "",
     ) -> dict[str, Any]:
         """Update a task on a change record."""
@@ -246,7 +255,10 @@ def register(app: FastMCP) -> None:
         if description:
             task["description"] = description
         if assigned_to:
-            task["owner"] = {"name": assigned_to}
+            ref = await technician_ref(assigned_to)
+            if "error" in ref:
+                return ref
+            task["owner"] = ref
         if status:
             task["status"] = {"name": status}
         async with get_client() as c:
