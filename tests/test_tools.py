@@ -153,9 +153,12 @@ async def test_list_requests_category_filters() -> None:
     assert route.called
     params = dict(route.calls[0].request.url.params)
     criteria = json.loads(params["input_data"])["list_info"]["search_criteria"]
-    assert {"field": "category.name", "condition": "is", "value": "Hardware"} in criteria
-    assert {"field": "subcategory.name", "condition": "is", "value": "Printer"} in criteria
-    assert {"field": "item.name", "condition": "is", "value": "Toner"} in criteria
+    assert criteria == [
+        {"field": "category.name", "condition": "is", "value": "Hardware"},
+        {"logical_operator": "AND", "field": "subcategory.name", "condition": "is",
+         "value": "Printer"},
+        {"logical_operator": "AND", "field": "item.name", "condition": "is", "value": "Toner"},
+    ]
 
 
 @respx.mock

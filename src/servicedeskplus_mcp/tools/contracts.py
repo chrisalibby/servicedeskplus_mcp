@@ -48,8 +48,8 @@ def register(app: FastMCP) -> None:
             "Vendor ID (numeric — see vendor.id on list_contracts results). Name lookup is "
             "not supported here; pass the numeric id.",
         ],
-        from_date: Annotated[str, "Start date (YYYY-MM-DD)"],
-        to_date: Annotated[str, "End date (YYYY-MM-DD)"],
+        from_date: Annotated[str, "Start date (YYYY-MM-DD, instance timezone)"],
+        to_date: Annotated[str, "End date (YYYY-MM-DD, instance timezone; stored as end of day)"],
         total_price: Annotated[str, "Total contract price"] = "",
     ) -> dict[str, Any]:
         """Create a new contract. name, custom_contract_id, contract_type, vendor_id, from_date,
@@ -60,7 +60,7 @@ def register(app: FastMCP) -> None:
             "type": {"name": contract_type},
             "vendor": {"id": vendor_id},
             "from_date": {"value": date_to_epoch_ms(from_date)},
-            "to_date": {"value": date_to_epoch_ms(to_date)},
+            "to_date": {"value": date_to_epoch_ms(to_date, end_of_day=True)},
         }
         if total_price:
             contract["total_price"] = total_price
@@ -72,7 +72,7 @@ def register(app: FastMCP) -> None:
         contract_id: Annotated[str, "Contract ID"],
         name: Annotated[str, "Updated name"] = "",
         total_price: Annotated[str, "Updated total price"] = "",
-        to_date: Annotated[str, "Updated end date (YYYY-MM-DD)"] = "",
+        to_date: Annotated[str, "New end date (YYYY-MM-DD, end of day)"] = "",
     ) -> dict[str, Any]:
         """Update an existing contract."""
         contract: dict[str, Any] = {}
@@ -81,7 +81,7 @@ def register(app: FastMCP) -> None:
         if total_price:
             contract["total_price"] = total_price
         if to_date:
-            contract["to_date"] = {"value": date_to_epoch_ms(to_date)}
+            contract["to_date"] = {"value": date_to_epoch_ms(to_date, end_of_day=True)}
         async with get_client() as c:
             return await c.put(f"/contracts/{contract_id}", {"contract": contract})
 

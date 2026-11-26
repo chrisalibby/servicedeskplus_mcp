@@ -23,6 +23,7 @@ services:
       SDP_PORT: "443"
       SDP_VERIFY_SSL: "false"
       SDP_TIMEOUT: "60"
+      SDP_TIMEZONE: "UTC"
       # No SDP_API_KEY — each client sends X-SDP-API-Key
     restart: unless-stopped
 ```
@@ -33,6 +34,7 @@ services:
 | `SDP_PORT` | same | Port SDP listens on. Use `443` for HTTPS (the normal case) or `8080` for a plain-HTTP on-prem install. |
 | `SDP_VERIFY_SSL` | same | Set `"false"` if your SDP instance uses a self-signed or internal-CA certificate (common for on-prem). Leave `"true"` (or omit) for a publicly trusted cert. |
 | `SDP_TIMEOUT` | same | Per-request timeout in seconds against the SDP API. `60` is a safe default for slower on-prem instances. |
+| `SDP_TIMEZONE` | same | IANA timezone of your SDP instance, e.g. `"America/New_York"`. Plain dates passed to tools are interpreted in this zone; defaults to `UTC`, which stores contract dates a day early for US instances. |
 | `SDP_PORTAL_ID` | same, only if needed | Portal name for multi-portal SDP setups. Omit unless your instance requires it. |
 | `SDP_API_KEY` | **not set** | See below — deliberately left out of the container config. |
 | `SDP_TRANSPORT` | baked into `Dockerfile` | Already `http` in the image; don't override unless you have a reason to run stdio in a container (you don't). |

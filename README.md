@@ -82,8 +82,9 @@ cp .env.example .env
 | `SDP_PORT` | no | `8080` | Port — use `443` for HTTPS |
 | `SDP_API_KEY` | yes | — | Your personal API key |
 | `SDP_PORTAL_ID` | no | `` | Portal name for multi-portal setups |
-| `SDP_TIMEOUT` | no | `30` | Request timeout in seconds |
+| `SDP_TIMEOUT` | no | `60` | Request timeout in seconds |
 | `SDP_VERIFY_SSL` | no | `true` | Set `false` for self-signed certificates |
+| `SDP_TIMEZONE` | no | `UTC` | IANA timezone of your SDP instance (e.g. `America/New_York`). Plain dates passed to tools (contract dates, request date filters) are interpreted in this zone. |
 
 **HTTPS / self-signed certificates:** If your SDP runs on port 443 with an internal CA or self-signed cert, set `SDP_PORT=443` and `SDP_VERIFY_SSL=false`.
 

@@ -8,6 +8,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); dates are YYYY-
 ### Fixed
 
 - **`update_request_resolution` used the wrong HTTP method** — it sent `PUT /requests/{id}/resolutions`, which this instance rejects (`4021 "Invalid HTTP method"`). It now sends `POST`, which both sets a new resolution and replaces an existing one (confirmed live 2026-10-06 on request #49107).
+- **`list_requests` filters can now be combined.** SDP rejects multi-criteria searches with "Invalid Input" unless each criterion after the first carries `logical_operator: "AND"`. The tool now adds it, so status, technician, search, category and date filters work together. The same fix applies to `list_assets` and the admin list tools. Previously documented as an SDP limitation; it wasn't.
+- **Dates were converted at UTC midnight.** On a US instance that stored contract dates a day early. New `SDP_TIMEZONE` setting (IANA name, default `UTC`) controls how plain dates are interpreted; contract `to_date` is stored as end of day. Dates may also be passed as epoch milliseconds.
+- Unit tests no longer pick up a real `SDP_API_KEY` exported in the shell.
+
+### Added
+
+- `SDP_TIMEZONE` configuration setting.
 
 ## [0.2.0] — 2026-08-01
 

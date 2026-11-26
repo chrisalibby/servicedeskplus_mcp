@@ -1,10 +1,18 @@
 """Unit tests for shared tool helpers."""
 
 import httpx
+import pytest
 import respx
 
 from servicedeskplus_mcp.client import get_client
-from servicedeskplus_mcp.tools._util import normalize_id, resolve_ref, strip_cdata
+from servicedeskplus_mcp.config import settings
+from servicedeskplus_mcp.tools._util import (
+    and_criteria,
+    date_to_epoch_ms,
+    normalize_id,
+    resolve_ref,
+    strip_cdata,
+)
 
 from .conftest import BASE
 
@@ -85,3 +93,33 @@ async def test_resolve_ref_no_match() -> None:
         result = await resolve_ref(c, "/products", "products", "Nothing")
     assert "error" in result
     assert "No match" in result["error"]
+
+
+def test_and_criteria_marks_all_but_first() -> None:
+    a = {"field": "status.name", "condition": "is", "value": "Open"}
+    b = {"field": "created_time", "condition": "gt", "value": "1"}
+    c = {"field": "subject", "condition": "contains", "value": "x"}
+    assert and_criteria([a]) == [a]
+    assert and_criteria([a, b, c]) == [
+        a,
+        {**b, "logical_operator": "AND"},
+        {**c, "logical_operator": "AND"},
+    ]
+
+
+def test_date_uses_instance_timezone(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "SDP_TIMEZONE", "America/New_York")
+    # 2026-12-01 00:00 EST == 05:00 UTC
+    assert date_to_epoch_ms("2026-12-01") == "1796101200000"
+    # 2027-11-30 23:59:59 EST == 2027-12-01 04:59:59 UTC
+    assert date_to_epoch_ms("2027-11-30", end_of_day=True) == "1827637199000"
+
+
+def test_date_defaults_to_utc(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "SDP_TIMEZONE", "UTC")
+    assert date_to_epoch_ms("2026-12-01") == "1796083200000"
+
+
+def test_date_passthrough_and_explicit_offset() -> None:
+    assert date_to_epoch_ms("1796101200000") == "1796101200000"
+    assert date_to_epoch_ms("2026-12-01T00:00:00+00:00", end_of_day=True) == "1796083200000"

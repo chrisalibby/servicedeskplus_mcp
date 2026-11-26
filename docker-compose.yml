@@ -9,5 +9,6 @@ services:
       SDP_PORT: "443"
       SDP_VERIFY_SSL: "false"
       SDP_TIMEOUT: "60"
+      SDP_TIMEZONE: "UTC"
       # No SDP_API_KEY — each client sends X-SDP-API-Key
     restart: unless-stopped

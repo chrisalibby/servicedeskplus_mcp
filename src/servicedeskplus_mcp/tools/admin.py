@@ -6,6 +6,7 @@ from typing import Annotated, Any
 from mcp.server.fastmcp import FastMCP
 
 from ..client import get_client
+from ._util import and_criteria
 
 
 async def _paged_list(
@@ -19,7 +20,7 @@ async def _paged_list(
         "row_count": page_size,
     }
     if filters:
-        list_info["search_criteria"] = filters
+        list_info["search_criteria"] = and_criteria(filters)
     params = {"input_data": json.dumps({"list_info": list_info})}
     async with get_client() as c:
         return await c.get(path, params=params)

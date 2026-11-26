@@ -17,6 +17,7 @@ os.environ["SDP_SERVER"] = "sdp.test.local"
 os.environ["SDP_PORT"] = "8080"
 os.environ["SDP_API_KEY"] = "test-api-key"
 os.environ["SDP_PORTAL_ID"] = ""
+os.environ["SDP_TIMEZONE"] = "UTC"
 
 BASE = "http://sdp.test.local:8080/api/v3"
 

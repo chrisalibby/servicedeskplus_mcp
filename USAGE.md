@@ -22,9 +22,7 @@ yourself.
 > "Search request subjects for 'VPN'."
 > "What tickets are assigned to Jane Smith right now?"
 
-Note: date filters (`opened_after`/`opened_before`/`due_before`) can't be combined with status
-or technician filters in the same call — ask for one dimension at a time if a combined query
-comes back empty or errors.
+All `list_requests` filters combine, e.g. "my open tickets opened since October 1" is a single call.
 
 ### Working a ticket
 

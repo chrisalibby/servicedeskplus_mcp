@@ -8,7 +8,7 @@ from typing import Annotated, Any
 from mcp.server.fastmcp import FastMCP
 
 from ..client import SDPClient, get_client
-from ._util import date_to_epoch_ms, normalize_id, resolve_ref, strip_cdata
+from ._util import and_criteria, date_to_epoch_ms, normalize_id, resolve_ref, strip_cdata
 
 
 async def _technician_ref(client: SDPClient, technician: str) -> dict[str, Any]:
@@ -24,44 +24,25 @@ def register(app: FastMCP) -> None:
     async def list_requests(
         page: Annotated[int, "Page number (1-based)"] = 1,
         page_size: Annotated[int, "Results per page (max 100)"] = 25,
-        status: Annotated[
-            str, "Filter by status name, e.g. 'Open'. Cannot combine with date filters."
-        ] = "",
-        technician: Annotated[
-            str, "Filter by technician login name. Cannot combine with date filters."
-        ] = "",
-        category: Annotated[
-            str, "Filter by category name. Cannot combine with date filters."
-        ] = "",
-        subcategory: Annotated[
-            str, "Filter by subcategory name. Cannot combine with date filters."
-        ] = "",
-        item: Annotated[
-            str, "Filter by item name (third tier). Cannot combine with date filters."
-        ] = "",
+        status: Annotated[str, "Filter by status name, e.g. 'Open'"] = "",
+        technician: Annotated[str, "Filter by technician display name, e.g. 'Jane Smith'"] = "",
+        category: Annotated[str, "Filter by category name"] = "",
+        subcategory: Annotated[str, "Filter by subcategory name"] = "",
+        item: Annotated[str, "Filter by item name (third tier)"] = "",
         opened_after: Annotated[
-            str,
-            "Return tickets created after this date (YYYY-MM-DD). "
-            "Cannot combine with other filters.",
+            str, "Return tickets created on or after this date (YYYY-MM-DD, instance timezone)"
         ] = "",
         opened_before: Annotated[
-            str,
-            "Return tickets created before this date (YYYY-MM-DD). "
-            "Cannot combine with other filters.",
+            str, "Return tickets created before this date (YYYY-MM-DD, instance timezone)"
         ] = "",
         due_before: Annotated[
-            str,
-            "Return tickets due before this date (YYYY-MM-DD). "
-            "Cannot combine with other filters.",
+            str, "Return tickets due before this date (YYYY-MM-DD, instance timezone)"
         ] = "",
-        search: Annotated[
-            str,
-            "Search request subjects containing this text. Cannot combine with date filters.",
-        ] = "",
+        search: Annotated[str, "Search request subjects containing this text"] = "",
         sort_field: Annotated[str, "Field to sort by, e.g. 'created_time'"] = "",
         sort_order: Annotated[str, "Sort order: 'asc' or 'desc'"] = "",
     ) -> dict[str, Any]:
-        """List service requests with optional filtering. Note: date filters (opened_after, opened_before, due_before) cannot be combined with status, technician, or search filters on this instance."""  # noqa: E501
+        """List service requests. All filters can be combined (AND)."""
         list_info: dict[str, Any] = {
             "start_index": (page - 1) * page_size,
             "row_count": page_size,
@@ -93,7 +74,7 @@ def register(app: FastMCP) -> None:
             ms = date_to_epoch_ms(due_before)
             filters.append({"field": "due_by_time", "condition": "lt", "value": ms})
         if filters:
-            list_info["search_criteria"] = filters
+            list_info["search_criteria"] = and_criteria(filters)
         params = {"input_data": json.dumps({"list_info": list_info})}
         async with get_client() as c:
             return await c.get("/requests", params=params)

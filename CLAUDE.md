@@ -49,7 +49,8 @@ Integration test status: **191 unit / 53+ integration** (as of 2026-08-01)
 | `delete_request` | `DELETE /requests/{id}/move_to_trash` only — no permanent delete |
 | `close_request` | Omit `closure_code` unless explicitly configured; including it causes 400 on this instance |
 | `add_request_worklog` | `time_spent` must be `{"hours": N, "minutes": N}`; owner is required as `{"email_id": "user@domain"}` |
-| `list_requests` date filters | `opened_after`/`opened_before`/`due_before` cannot be combined with each other or with `status`/`technician` — SDP returns 400 on multi-criteria arrays containing date fields |
+| Multi-criteria `search_criteria` | SDP returns 400 "Invalid Input" for any array of 2+ criteria unless every criterion after the first has `"logical_operator": "AND"` (confirmed live 2026-11-26). This, not date fields, was the cause of the old "date filters can't combine" quirk. `and_criteria()` in `_util.py` adds it; use it wherever a tool sends more than one criterion. |
+| Dates | `date_to_epoch_ms` interprets plain dates in `SDP_TIMEZONE` (default UTC). With UTC, a US instance stores contract dates a day early (UTC midnight is the previous evening locally). Contract `to_date` is stored as 23:59:59 local. |
 | `add_problem_note`, `add_change_note` | `show_to_requester` is rejected — these endpoints don't support it (unlike request notes) |
 | `close_change` | Status transitions on changes require workflow progression; direct PUT to terminal status is rejected on this instance |
 | `merge_requests` | `PUT /requests/{id}/merge_requests`, body `{"merge_requests": [{"id": ...}, ...]}` — confirmed live 2026-08-01. Irreversible: merged requests become permanently unfetchable (`GET` 404s naming the parent) and there is no un-merge. |
