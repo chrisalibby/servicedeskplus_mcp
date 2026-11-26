@@ -396,6 +396,8 @@ async def test_pickup_request_url_and_method() -> None:
     )
     await get_tool("pickup_request").fn(request_id="3")
     assert route.called
+    # SDP rejects any input_data on pickup with "Extra parameter(s) not allowed".
+    assert route.calls[0].request.content == b""
 
 
 # ---------------------------------------------------------------------------

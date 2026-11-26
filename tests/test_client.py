@@ -4,9 +4,11 @@ import json
 from urllib.parse import parse_qs
 
 import httpx
+import pytest
 import respx
 
 from servicedeskplus_mcp.client import get_client, request_api_key
+from servicedeskplus_mcp.config import settings
 
 
 @respx.mock
@@ -189,3 +191,38 @@ async def test_falls_back_to_settings_when_context_var_empty() -> None:
     finally:
         request_api_key.reset(token)
     assert route.calls[0].request.headers["Authtoken"] == "test-api-key"
+
+
+@respx.mock
+async def test_error_names_method_and_path() -> None:
+    respx.post("http://sdp.test.local:8080/api/v3/contracts/5/upload").mock(
+        return_value=httpx.Response(400, json={"response_status": {"messages": [
+            {"status_code": 4001, "message": "Unknown error"}]}})
+    )
+    async with get_client() as c:
+        result = await c.post("/contracts/5/upload", {})
+    assert result["request"] == "POST /api/v3/contracts/5/upload"
+    assert result["status_code"] == 400
+
+
+@respx.mock
+async def test_non_json_success_returns_error() -> None:
+    respx.post("http://sdp.test.local:8080/api/v3/contracts/5/_uploads").mock(
+        return_value=httpx.Response(200, text="")
+    )
+    async with get_client() as c:
+        result = await c.post("/contracts/5/_uploads", {})
+    assert "non-JSON" in result["error"]
+    assert result["request"] == "POST /api/v3/contracts/5/_uploads"
+
+
+@respx.mock
+async def test_get_retries_stop_at_time_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "SDP_TIMEOUT", 0.5)
+    route = respx.get("http://sdp.test.local:8080/api/v3/requests").mock(
+        side_effect=httpx.ReadTimeout("timed out")
+    )
+    async with get_client() as c:
+        result = await c.get("/requests")
+    assert route.call_count == 1
+    assert result["request"] == "GET /requests"

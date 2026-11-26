@@ -349,7 +349,7 @@ def register(app: FastMCP) -> None:
     ) -> dict[str, Any]:
         """Pick up a request — assigns it to the technician who owns the API key."""
         async with get_client() as c:
-            return await c.put(f"/requests/{normalize_id(request_id)}/pickup", {})
+            return await c.put(f"/requests/{normalize_id(request_id)}/pickup")
 
     @app.tool()
     async def add_request_note(

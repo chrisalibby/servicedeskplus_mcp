@@ -11,6 +11,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); dates are YYYY-
 - **`list_requests` filters can now be combined.** SDP rejects multi-criteria searches with "Invalid Input" unless each criterion after the first carries `logical_operator: "AND"`. The tool now adds it, so status, technician, search, category and date filters work together. The same fix applies to `list_assets` and the admin list tools. Previously documented as an SDP limitation; it wasn't.
 - **Dates were converted at UTC midnight.** On a US instance that stored contract dates a day early. New `SDP_TIMEZONE` setting (IANA name, default `UTC`) controls how plain dates are interpreted; contract `to_date` is stored as end of day. Dates may also be passed as epoch milliseconds.
 - Unit tests no longer pick up a real `SDP_API_KEY` exported in the shell.
+- **GET retries could stall for minutes.** Each of three attempts waited a full `SDP_TIMEOUT`. Retries now share a total budget of 1.5 × `SDP_TIMEOUT`.
+- **`pickup_request` always failed** with "Extra parameter(s) not allowed": it sent an empty `input_data` body. It now sends a bodyless PUT.
+- Errors now include the HTTP method and path (`request`), and a successful response that isn't JSON returns an error with the start of the body instead of raising.
 
 ### Added
 
