@@ -3,6 +3,12 @@
 All notable changes to servicedeskplus-mcp are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/); dates are YYYY-MM-DD.
 
+## [Unreleased]
+
+### Fixed
+
+- **`update_request_resolution` used the wrong HTTP method** — it sent `PUT /requests/{id}/resolutions`, which this instance rejects (`4021 "Invalid HTTP method"`). It now sends `POST`, which both sets a new resolution and replaces an existing one (confirmed live 2026-10-06 on request #49107).
+
 ## [0.2.0] — 2026-08-01
 
 API gap-closure release: three new modules (Releases, Projects, Contracts/Purchase Orders writes), full CRUD depth (get/update/delete) on notes/tasks/worklogs across requests/problems/changes, the request approval workflow, permanent-delete support on assets/CIs/problems, merge/summary/associations on requests, and MCP schema resources documenting gnarly write shapes. Tool count grew 68 → 162; unit suite grew 111 → 238.

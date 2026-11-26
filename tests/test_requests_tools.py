@@ -550,7 +550,7 @@ async def test_get_request_resolution_url() -> None:
 
 @respx.mock
 async def test_update_request_resolution_payload() -> None:
-    route = respx.put(f"{BASE}/requests/8/resolutions").mock(
+    route = respx.post(f"{BASE}/requests/8/resolutions").mock(
         return_value=httpx.Response(200, json={"resolution": {"content": "Done"}})
     )
     await get_tool("update_request_resolution").fn(

@@ -510,8 +510,10 @@ def register(app: FastMCP) -> None:
     ) -> dict[str, Any]:
         """Set or update the resolution on a service request."""
         data = {"resolution": {"content": strip_cdata(resolution_content)}}
+        # POST both sets and replaces; this instance rejects PUT here with
+        # 4021 "Invalid HTTP method".
         async with get_client() as c:
-            return await c.put(f"/requests/{normalize_id(request_id)}/resolutions", data)
+            return await c.post(f"/requests/{normalize_id(request_id)}/resolutions", data)
 
     @app.tool()
     async def list_request_tasks(
