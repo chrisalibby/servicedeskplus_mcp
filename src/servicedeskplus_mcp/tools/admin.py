@@ -166,11 +166,23 @@ def register(app: FastMCP) -> None:
 
     @app.tool()
     async def list_closure_codes(
+        module: Annotated[
+            str, "'request' (default; codes close_request accepts), 'change', or 'general'"
+        ] = "request",
         page: Annotated[int, "Page number (1-based)"] = 1,
         page_size: Annotated[int, "Results per page (max 100)"] = 25,
     ) -> dict[str, Any]:
-        """List all closure codes. Confirmed live 2026-08-01."""
-        return await _paged_list("/closure_codes", page, page_size)
+        """List closure codes for a module. Request codes (e.g. 'Success') live at a different
+        endpoint from the general /closure_codes list, which holds release-style codes."""
+        paths = {
+            "request": "/request_closure_codes",
+            "change": "/change_closure_codes",
+            "general": "/closure_codes",
+        }
+        path = paths.get(module.strip().lower())
+        if path is None:
+            return {"error": f"Unknown module '{module}'; use one of: {', '.join(paths)}"}
+        return await _paged_list(path, page, page_size)
 
     @app.tool()
     async def list_change_types(

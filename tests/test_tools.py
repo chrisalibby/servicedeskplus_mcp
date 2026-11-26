@@ -4,6 +4,7 @@ import json
 from urllib.parse import parse_qs
 
 import httpx
+import pytest
 import respx
 
 from servicedeskplus_mcp.server import mcp
@@ -363,14 +364,25 @@ async def test_delete_configuration_item_url() -> None:
 
 
 @respx.mock
-async def test_list_closure_codes_url() -> None:
-    route = respx.get("http://sdp.test.local:8080/api/v3/closure_codes").mock(
-        return_value=httpx.Response(200, json={"closure_codes": []})
+@pytest.mark.parametrize(
+    ("module", "path"),
+    [("request", "request_closure_codes"), ("change", "change_closure_codes"),
+     ("general", "closure_codes")],
+)
+async def test_list_closure_codes_url(module: str, path: str) -> None:
+    route = respx.get(f"http://sdp.test.local:8080/api/v3/{path}").mock(
+        return_value=httpx.Response(200, json={path: []})
     )
     tools = mcp._tool_manager.list_tools()  # type: ignore[attr-defined]
     list_cc = next(t for t in tools if t.name == "list_closure_codes")
-    await list_cc.fn()
+    await list_cc.fn(module=module)
     assert route.called
+
+
+async def test_list_closure_codes_unknown_module() -> None:
+    tools = mcp._tool_manager.list_tools()  # type: ignore[attr-defined]
+    list_cc = next(t for t in tools if t.name == "list_closure_codes")
+    assert "error" in await list_cc.fn(module="problem")
 
 
 @respx.mock

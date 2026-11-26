@@ -14,6 +14,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); dates are YYYY-
 - **GET retries could stall for minutes.** Each of three attempts waited a full `SDP_TIMEOUT`. Retries now share a total budget of 1.5 × `SDP_TIMEOUT`.
 - **`pickup_request` always failed** with "Extra parameter(s) not allowed": it sent an empty `input_data` body. It now sends a bodyless PUT.
 - **`close_problem` rejected `closure_comments`** ("Extra key found in JSON"). The comment is now posted as a problem note, then the problem is closed; if the note fails, the problem is left open.
+- **`list_closure_codes` returned the wrong list.** `/closure_codes` holds release-style codes, so the request code `Success` wasn't discoverable. A new `module` parameter (`request` by default, `change`, `general`) picks the right endpoint.
 - Errors now include the HTTP method and path (`request`), and a successful response that isn't JSON returns an error with the start of the body instead of raising.
 
 ### Added
