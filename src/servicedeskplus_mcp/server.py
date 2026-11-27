@@ -18,6 +18,7 @@ from .tools import (
     requests,
     schemas,
     solutions,
+    tasks,
 )
 
 # FastMCP auto-enables DNS-rebinding Host-header checks (allowing only 127.0.0.1/localhost/::1)
@@ -38,6 +39,7 @@ assets.register(mcp)
 cmdb.register(mcp)
 contracts.register(mcp)
 solutions.register(mcp)
+tasks.register(mcp)
 admin.register(mcp)
 schemas.register(mcp)
 

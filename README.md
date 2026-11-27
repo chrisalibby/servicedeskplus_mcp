@@ -4,9 +4,10 @@ An MCP (Model Context Protocol) server that exposes ManageEngine ServiceDesk Plu
 
 ## Features
 
-162 tools across eleven modules:
+185 tools across twelve modules:
 
-- **Service Requests** — full CRUD, close/assign/pick up/merge (irreversible)/summary; notes (add/list/get/edit/delete); tasks (add/list/get/update/delete); worklogs (add/list/update/delete); resolution get/update; attachments (list/download/upload); approval workflow (add level + approver, send notification, approve/reject); problem and change associations (initiated/caused-by)
+- **Service Requests** — full CRUD, close/assign/pick up/merge (irreversible)/summary; notes (add/list/get/edit/delete); tasks (add/list/get/update/delete); worklogs (add/list/update/delete); resolution get/update; attachments (list/download/upload); approval workflow (add/delete level + approver, send notification, approve/reject); problem and change associations (initiated/caused-by) and a combined association view; trash restore and permanent purge; list views (`view` on `list_requests`) and request templates; unsent reply/forward drafts
+- **Tasks (all modules)** — list every task across modules with owner/status/due filters; get/create/update/delete standalone tasks or tasks under a request, problem, change, project or release (owner, group, priority, type, schedule, estimated effort); close, trigger, assign and mark; task dependencies; task attachments (list/download/delete)
 - **Problems** — full CRUD + permanent delete; notes (add/list/get/edit/delete); tasks (add/list/get/update/delete); worklogs (add/list/update/delete)
 - **Changes** — full CRUD + trash/restore/copy; notes, tasks, worklogs (same shape as requests); approve/reject; approval level listing
 - **Releases** — list/get/create/update/close; notes, tasks (stage required), worklogs

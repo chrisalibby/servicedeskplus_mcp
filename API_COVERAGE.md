@@ -22,6 +22,11 @@ Legend: ✅ covered · ❌ not covered · ⚠️ instance limitation (endpoint e
 | Assign | `PUT /requests/{id}/assign` | ✅ `assign_request` |
 | Pick up (self-assign) | `PUT /requests/{id}/pickup` | ✅ `pickup_request` |
 | Move to trash | `DELETE /requests/{id}/move_to_trash` | ✅ `delete_request` |
+| Restore from trash | `PUT /requests/{id}/restore_from_trash` | ✅ `restore_request` (bodyless PUT; untested live) |
+| Delete from trash (permanent) | `DELETE /requests/{id}` | ✅ `purge_request` (untested live) |
+| List views | `GET /list_view_filters/show_all` | ✅ `list_request_filters`; `list_requests(view=…)` sends `list_info.filter_by` (confirmed live) |
+| Request templates | `GET /request_templates` | ✅ `list_request_templates`; `create_request(template=…)` (list confirmed live) |
+| Add tags | `PUT /requests/{id}/tag` | ❌ (not implemented) |
 | Merge | `PUT /requests/{id}/merge_requests` | ✅ `merge_requests` (confirmed live — irreversible; see note below) |
 | Get summary (counts) | `GET /requests/{id}/summary` | ✅ `get_request_summary` (confirmed live) |
 | Associate problem | `POST /requests/{id}/problem` | ✅ `associate_problem` (confirmed live) |
@@ -30,7 +35,8 @@ Legend: ✅ covered · ❌ not covered · ⚠️ instance limitation (endpoint e
 | Dissociate initiated change | `DELETE /requests/{id}/request_initiated_change` | ✅ `dissociate_change` (confirmed live) |
 | Associate causative change | `POST /requests/{id}/request_caused_by_change` | ✅ `associate_change` (association_type='caused_by', confirmed live) |
 | Dissociate causative change | `DELETE /requests/{id}/request_caused_by_change` | ✅ `dissociate_change` (confirmed live) |
-| Associate project | `POST /requests/{id}/project` | ❌ (not implemented — Projects module now exists (see Projects section) but this request-side association endpoint wasn't probed) |
+| Associate project | `POST /requests/{id}/project` | ❌ (not implemented; `GET /requests/{id}/project` 404s on this instance, so the documented path is suspect) |
+| All associations | `GET /requests/{id}/{problem,projects,request_initiated_change,request_caused_by_change}` | ✅ `get_request_associations` (confirmed live) |
 
 > **Merge behavior (confirmed live):** merging request B into parent A
 > (`merge_requests(request_id=A, merge_request_ids=[B])`) makes B permanently unfetchable —
@@ -63,10 +69,11 @@ Legend: ✅ covered · ❌ not covered · ⚠️ instance limitation (endpoint e
 | List tasks | ✅ `list_request_tasks` |
 | Add task | ✅ `add_request_task` |
 | Get / update / delete task | ✅ `get_request_task`, `update_request_task`, `delete_request_task` (confirmed live) |
-| Close / trigger / assign task | ❌ |
-| Task dependencies | ❌ |
-| Task attachments (list, download, delete) | ❌ |
-| Task worklogs | ❌ |
+| Close / trigger / assign / mark task | ✅ `close_task`, `trigger_task`, `assign_task` (`tasks.py`, `parent_module=…`) — confirmed live 2026-11-27; mark only works on a task with no owner |
+| Task dependencies | ✅ `list_task_dependencies`, `add_task_dependency`, `remove_task_dependency` (confirmed live) |
+| Task attachments (list, download, delete) | ✅ `list_task_attachments`, `get_task_attachment_content`, `delete_task_attachment` (list confirmed live; download/delete untested, no task attachments to test on) |
+| Task worklogs | ❌ (not in on-prem docs) |
+| Cross-module task list | ✅ `list_tasks` → `GET /tasks` (confirmed live: every module's tasks, owner/status/title/due filters) |
 
 ### Worklogs
 
@@ -94,7 +101,7 @@ Legend: ✅ covered · ❌ not covered · ⚠️ instance limitation (endpoint e
 |---|---|---|
 | List approval levels | `GET /requests/{id}/approval_levels` | ✅ `list_request_approval_levels` |
 | Add approval level | `POST /requests/{id}/approval_levels` | ✅ `add_request_approval_level` (requires at least one approver in the same call — an approver-less POST 400s with "Approvers are unavailable"; SDP assigns the level number itself, the documented writable `level` int field is rejected as read-only on this instance) |
-| Get / delete approval level | `GET`/`DELETE .../approval_levels/{level_id}` | ❌ (documented, not implemented) |
+| Get / delete approval level | `GET`/`DELETE .../approval_levels/{level_id}` | ✅ `delete_request_approval_level` (untested live); get not wrapped, `list_request_approval_levels` covers it |
 | List / get approvals | `GET .../approval_levels/{level_id}/approvals[/{approval_id}]` | ✅ `list_request_approvals` (list only; single-get not wrapped as a tool) |
 | Add approver | `POST .../approval_levels/{level_id}/approvals` | ✅ `add_request_approver` |
 | Get notification content / send notification | `GET .../approvals/get_notification_content`, `PUT .../approvals/send_notification?ids={approval_id}` | ✅ `send_request_approval_notification` (fetches content then sends in one call; body key is `{"approval": {"notification": {...}}}`, not the bare `{"notification": {...}}` the cloud docs show — that shape 400s "Extra key found in JSON" on this instance) |
@@ -104,15 +111,16 @@ Legend: ✅ covered · ❌ not covered · ⚠️ instance limitation (endpoint e
 ### Drafts (email drafts) — reply/forward platform gap
 
 > Confirmed in on-prem docs (`requests/request_draft.html`). This is **not** a
-> send-email API — see below. Not implemented (would be misleading to wrap as
-> `reply_request`/`forward_request`).
+> send-email API — see below. Wrapped as `add_request_draft`/`list_request_drafts`/
+> `delete_request_draft` (named as drafts, not as `reply_request`/`forward_request`, since
+> nothing is sent).
 
 | Operation | Endpoint | MCP tool |
 |---|---|---|
-| Add draft | `POST /requests/{id}/drafts` | ❌ |
-| Get draft | `GET /requests/{id}/drafts/{draft_id}` | ❌ |
-| List drafts | `GET /requests/{id}/drafts` | ❌ |
-| Delete draft | `DELETE /requests/{id}/drafts/{draft_id}` | ❌ |
+| Add draft | `POST /requests/{id}/drafts` | ✅ `add_request_draft` (confirmed live 2026-11-27: saves `is_draft: true`, nothing sent) |
+| Get draft | `GET /requests/{id}/drafts/{draft_id}` | ❌ (list covers it) |
+| List drafts | `GET /requests/{id}/drafts` | ✅ `list_request_drafts` (confirmed live) |
+| Delete draft | `DELETE /requests/{id}/drafts/{draft_id}` | ✅ `delete_request_draft` (confirmed live) |
 
 Punch-list item "reply_request / forward_request" (send an email reply/forward from a
 request) was investigated and found to be **not supported by the on-prem v3 REST
@@ -162,6 +170,7 @@ API** — closing as a documented platform gap, not a missing tool.
 | Operation | MCP tool |
 |---|---|
 | List / add task | ✅ `list_problem_tasks`, `add_problem_task` |
+| Close / trigger / assign task, dependencies, attachments | ✅ generic task tools with `parent_module="problem"` (`/problems/{id}/task_dependencies` GET confirmed live; actions untested on problems) |
 | Get / update / delete task | ✅ `get_problem_task`, `update_problem_task`, `delete_problem_task` (shape verified live on requests' identical task sub-resource) |
 | Task worklogs | ❌ |
 
@@ -220,9 +229,9 @@ API** — closing as a documented platform gap, not a missing tool.
 |---|---|
 | List / add task | ✅ `list_change_tasks`, `add_change_task` |
 | Get / update / delete task | ✅ `get_change_task`, `update_change_task`, `delete_change_task` (confirmed live) |
-| Close / trigger / assign task | ❌ |
-| Task dependencies | ❌ |
-| Task attachments | ❌ |
+| Close / trigger / assign task | ✅ generic task tools with `parent_module="change"` (documented; untested on changes) |
+| Task dependencies | ✅ generic dependency tools (documented; untested on changes) |
+| Task attachments | ✅ generic task attachment tools (documented; untested on changes) |
 | Task worklogs (🔵 cloud-inferred) | ❌ |
 
 ### Worklogs
@@ -268,7 +277,7 @@ API** — closing as a documented platform gap, not a missing tool.
 | Resource | MCP tool |
 |---|---|
 | Notes (add/list/update) | ✅ `add_release_note`, `list_release_notes`, `update_release_note` |
-| Tasks (add/list) | ✅ `add_release_task`, `list_release_tasks` — `stage` is mandatory on create (`{"id": ...}`, e.g. `"2"` = Planning) or SDP 400s "Value not provided" |
+| Tasks (add/list; get/update/delete/close/trigger/assign/dependencies via the generic task tools with `parent_module="release"`, untested) | ✅ `add_release_task`, `list_release_tasks` — `stage` is mandatory on create (`{"id": ...}`, e.g. `"2"` = Planning) or SDP 400s "Value not provided" |
 | Worklogs (add/list) | ✅ `add_release_worklog`, `list_release_worklogs` — same shape as changes' worklogs |
 | Approval levels + approvals | ❌ (not probed — out of scope) |
 
@@ -284,6 +293,7 @@ API** — closing as a documented platform gap, not a missing tool.
 | Members | Add / list / remove | ✅ `add_project_member`, `list_project_members`, `remove_project_member` — raw `POST` with `user.email_id` is broken on this instance (always adds an unrelated technician regardless of the email given); `add_project_member` now resolves the email to a display name via `/users`, submits `user.name`, and verifies + auto-removes on a mismatch (root-caused and fixed, see CLAUDE.md quirks table) |
 | Milestones | Add / list | ✅ `add_project_milestone`, `list_project_milestones` |
 | Tasks | Add / list | ✅ `add_project_task`, `list_project_tasks` — unlike release tasks, `stage` is not mandatory here |
+| Tasks | Get / update / delete / close / trigger / assign / dependencies | ✅ generic task tools with `parent_module="project"` (`get_task` confirmed live on a milestone task) |
 | Task worklogs (🔵 cloud-inferred) | CRUD | ❌ (not probed) |
 | Comments | Add / list | ✅ `add_project_comment`, `list_project_comments` — payload key is `content`, not `description` (that key 400s "Extra key found in JSON") |
 

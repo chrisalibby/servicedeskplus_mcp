@@ -23,6 +23,8 @@ yourself.
 > "What tickets are assigned to Jane Smith right now?"
 
 All `list_requests` filters combine, e.g. "my open tickets opened since October 1" is a single call.
+It also accepts a saved list view (`view`, e.g. `Open_User`, `Overdue_User`, or a custom
+view); `list_request_filters` lists them.
 
 ### Working a ticket
 
@@ -34,6 +36,17 @@ All `list_requests` filters combine, e.g. "my open tickets opened since October 
 
 Closure comments are capped at 250 characters on this instance — if you need to record more
 detail than that, put the long version in a note first, then close with a short summary.
+
+### Tasks
+
+> "What tasks are assigned to me that are still open?"
+> "Add a task to ticket 47201 for Jane, due Friday, estimated two hours, high priority."
+> "Close task 13726 on ticket 47201."
+> "Make task B on ticket 47201 wait until task A is done."
+
+`list_tasks` searches every module at once. To act on a task that belongs to a request,
+problem, change, project or release, the tools need the parent too (e.g. request 47201); the
+task list shows each task's parent.
 
 ### Attachments
 

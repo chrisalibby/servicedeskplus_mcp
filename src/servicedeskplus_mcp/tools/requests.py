@@ -41,6 +41,12 @@ def register(app: FastMCP) -> None:
         search: Annotated[str, "Search request subjects containing this text"] = "",
         sort_field: Annotated[str, "Field to sort by, e.g. 'created_time'"] = "",
         sort_order: Annotated[str, "Sort order: 'asc' or 'desc'"] = "",
+        view: Annotated[
+            str,
+            "List view name from list_request_filters, e.g. 'Open_User' (my open), "
+            "'All_Pending_User', 'Overdue_User', or a custom view; combines with the "
+            "other filters",
+        ] = "",
     ) -> dict[str, Any]:
         """List service requests. All filters can be combined (AND)."""
         list_info: dict[str, Any] = {
@@ -51,6 +57,8 @@ def register(app: FastMCP) -> None:
             list_info["sort_field"] = sort_field
         if sort_order:
             list_info["sort_order"] = sort_order
+        if view:
+            list_info["filter_by"] = {"name": view}
         filters: list[dict[str, str]] = []
         if search:
             filters.append({"field": "subject", "condition": "contains", "value": search})
@@ -113,9 +121,14 @@ def register(app: FastMCP) -> None:
             "Assigned technician display name (e.g. 'Jane Smith') or email "
             "(resolved to an ID via the technician list)",
         ] = "",
+        template: Annotated[
+            str, "Request template name or ID (see list_request_templates)"
+        ] = "",
     ) -> dict[str, Any]:
         """Create a new service request."""
         request: dict[str, Any] = {"subject": subject}
+        if template:
+            request["template"] = {"id": template} if template.isdigit() else {"name": template}
         if description:
             request["description"] = strip_cdata(description)
         if requester_name:
@@ -231,6 +244,109 @@ def register(app: FastMCP) -> None:
         """Move a service request to trash (recoverable from the SDP Trash view)."""
         async with get_client() as c:
             return await c.delete(f"/requests/{normalize_id(request_id)}/move_to_trash")
+
+    @app.tool()
+    async def restore_request(
+        request_id: Annotated[str, "Request ID to restore from trash"],
+    ) -> dict[str, Any]:
+        """Restore a trashed service request."""
+        async with get_client() as c:
+            return await c.put(f"/requests/{normalize_id(request_id)}/restore_from_trash")
+
+    @app.tool()
+    async def purge_request(
+        request_id: Annotated[str, "ID of a request that is already in trash"],
+    ) -> dict[str, Any]:
+        """PERMANENTLY delete a request that is already in trash. Cannot be undone; use
+        delete_request to move a request to trash first."""
+        async with get_client() as c:
+            return await c.delete(f"/requests/{normalize_id(request_id)}")
+
+    @app.tool()
+    async def get_request_associations(
+        request_id: Annotated[str, "Request ID"],
+    ) -> dict[str, Any]:
+        """List the problem, projects and changes linked to a service request."""
+        rid = normalize_id(request_id)
+        paths = {
+            "problem": "problem",
+            "projects": "projects",
+            "initiated_changes": "request_initiated_change",
+            "caused_by_changes": "request_caused_by_change",
+        }
+        out: dict[str, Any] = {}
+        async with get_client() as c:
+            for key, sub in paths.items():
+                r = await c.get(f"/requests/{rid}/{sub}")
+                out[key] = r if "error" in r else r.get(sub, r.get("project", []))
+        return out
+
+    @app.tool()
+    async def list_request_filters() -> dict[str, Any]:
+        """List the request list views (e.g. 'My Open Requests', 'Pending Requests') and
+        their names, for the view parameter of list_requests."""
+        params = {"input_data": json.dumps({"show_all": {"module": "request"}})}
+        async with get_client() as c:
+            return await c.get("/list_view_filters/show_all", params=params)
+
+    @app.tool()
+    async def list_request_templates(
+        search: Annotated[str, "Filter by template name containing this text"] = "",
+        page: Annotated[int, "Page number (1-based)"] = 1,
+        page_size: Annotated[int, "Results per page (max 100)"] = 50,
+    ) -> dict[str, Any]:
+        """List request templates (incident and service templates) for create_request."""
+        list_info: dict[str, Any] = {
+            "start_index": (page - 1) * page_size + 1,
+            "row_count": page_size,
+        }
+        if search:
+            list_info["search_criteria"] = [
+                {"field": "name", "condition": "contains", "value": search}
+            ]
+        params = {"input_data": json.dumps({"list_info": list_info})}
+        async with get_client() as c:
+            return await c.get("/request_templates", params=params)
+
+    @app.tool()
+    async def list_request_drafts(
+        request_id: Annotated[str, "Request ID"],
+    ) -> dict[str, Any]:
+        """List saved (unsent) reply/forward email drafts on a service request."""
+        async with get_client() as c:
+            return await c.get(f"/requests/{normalize_id(request_id)}/drafts")
+
+    @app.tool()
+    async def add_request_draft(
+        request_id: Annotated[str, "Request ID"],
+        to: Annotated[list[str], "Recipient email addresses"],
+        subject: Annotated[str, "Email subject"],
+        description: Annotated[str, "Email body (HTML supported)"],
+        cc: Annotated[list[str] | None, "CC email addresses"] = None,
+        draft_type: Annotated[str, "Draft type: 'reply' or 'forward'"] = "reply",
+    ) -> dict[str, Any]:
+        """Save a reply/forward email DRAFT on a request. It is not sent; a technician
+        opens it from the request's reply box in SDP and sends it there."""
+        draft: dict[str, Any] = {
+            "type": draft_type,
+            "to": [{"email_id": e} for e in to],
+            "subject": subject,
+            "description": strip_cdata(description),
+        }
+        if cc:
+            draft["cc"] = [{"email_id": e} for e in cc]
+        async with get_client() as c:
+            return await c.post(f"/requests/{normalize_id(request_id)}/drafts", {"draft": draft})
+
+    @app.tool()
+    async def delete_request_draft(
+        request_id: Annotated[str, "Request ID"],
+        draft_id: Annotated[str, "Draft ID (from list_request_drafts)"],
+    ) -> dict[str, Any]:
+        """Delete a saved email draft from a service request."""
+        rid = normalize_id(request_id)
+        async with get_client() as c:
+            return await c.delete(f"/requests/{rid}/drafts/{draft_id}")
 
     @app.tool()
     async def merge_requests(
@@ -359,11 +475,22 @@ def register(app: FastMCP) -> None:
         request_id: Annotated[str, "Request ID"],
         note_text: Annotated[str, "Note content. Raw HTML is supported; do not wrap in CDATA."],
         is_public: Annotated[bool, "Whether the note is visible to the requester"] = False,
+        mark_first_response: Annotated[
+            bool, "Count this note as the first response for SLA tracking"
+        ] = False,
+        add_to_linked_requests: Annotated[
+            bool, "Also add the note to requests linked to this one"
+        ] = False,
     ) -> dict[str, Any]:
         """Add a note to a service request."""
         rid = normalize_id(request_id)
         text = strip_cdata(note_text)
-        data = {"note": {"description": text, "show_to_requester": is_public}}
+        note: dict[str, Any] = {"description": text, "show_to_requester": is_public}
+        if mark_first_response:
+            note["mark_first_response"] = True
+        if add_to_linked_requests:
+            note["add_to_linked_requests"] = True
+        data = {"note": note}
         async with get_client() as c:
             result = await c.post(f"/requests/{rid}/notes", data)
             if not result.get("indeterminate"):
@@ -579,6 +706,16 @@ def register(app: FastMCP) -> None:
         """List approval levels configured on a service request."""
         async with get_client() as c:
             return await c.get(f"/requests/{normalize_id(request_id)}/approval_levels")
+
+    @app.tool()
+    async def delete_request_approval_level(
+        request_id: Annotated[str, "Request ID"],
+        level_id: Annotated[str, "Approval level ID (from list_request_approval_levels)"],
+    ) -> dict[str, Any]:
+        """Delete an approval level (and its approvers) from a service request."""
+        rid = normalize_id(request_id)
+        async with get_client() as c:
+            return await c.delete(f"/requests/{rid}/approval_levels/{level_id}")
 
     @app.tool()
     async def add_request_approval_level(
