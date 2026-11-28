@@ -263,3 +263,26 @@ async def test_delete_request_approval_level() -> None:
     )
     await get_tool("delete_request_approval_level").fn(request_id="7", level_id="2")
     assert route.called
+
+
+@respx.mock
+async def test_associate_and_dissociate_project() -> None:
+    a = respx.post(f"{BASE}/requests/7/projects").mock(return_value=httpx.Response(200, json={}))
+    d = respx.delete(f"{BASE}/requests/7/projects").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    await get_tool("associate_project").fn(request_id="RE-7", project_id="PJ-54")
+    await get_tool("dissociate_project").fn(request_id="7", project_id="54")
+    body = {"projects": [{"project": {"id": "54"}}]}
+    assert decode_body(a.calls[0]) == body
+    assert decode_body(d.calls[0]) == body
+
+
+@respx.mock
+async def test_tags() -> None:
+    lt = respx.get(f"{BASE}/tags").mock(return_value=httpx.Response(200, json={"tags": []}))
+    put = respx.put(f"{BASE}/requests/7/tag").mock(return_value=httpx.Response(200, json={}))
+    await get_tool("list_tags").fn(search="vpn")
+    await get_tool("add_request_tags").fn(request_id="7", tags=["3", "VPN"])
+    assert decode_get_params(lt.calls[0])["list_info"]["search_criteria"][0]["value"] == "vpn"
+    assert decode_body(put.calls[0]) == {"tags": [{"id": "3"}, {"name": "VPN"}]}

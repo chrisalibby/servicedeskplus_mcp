@@ -442,6 +442,54 @@ def register(app: FastMCP) -> None:
             return await c.delete(f"/requests/{rid}/{key}", data)
 
     @app.tool()
+    async def associate_project(
+        request_id: Annotated[str, "Request ID"],
+        project_id: Annotated[str, "Project ID (e.g. PJ-52 or 52)"],
+    ) -> dict[str, Any]:
+        """Link a service request to a project."""
+        rid = normalize_id(request_id)
+        # The documented /project path 404s on-prem; /projects works.
+        data = {"projects": [{"project": {"id": normalize_id(project_id)}}]}
+        async with get_client() as c:
+            return await c.post(f"/requests/{rid}/projects", data)
+
+    @app.tool()
+    async def dissociate_project(
+        request_id: Annotated[str, "Request ID"],
+        project_id: Annotated[str, "Project ID to unlink"],
+    ) -> dict[str, Any]:
+        """Unlink a project from a service request."""
+        rid = normalize_id(request_id)
+        data = {"projects": [{"project": {"id": normalize_id(project_id)}}]}
+        async with get_client() as c:
+            return await c.delete(f"/requests/{rid}/projects", data)
+
+    @app.tool()
+    async def list_tags(
+        search: Annotated[str, "Filter by tag name containing this text"] = "",
+    ) -> dict[str, Any]:
+        """List the tags defined in SDP (Admin > Tags). Only these can be added to requests."""
+        list_info: dict[str, Any] = {"row_count": 100}
+        if search:
+            list_info["search_criteria"] = [
+                {"field": "name", "condition": "contains", "value": search}
+            ]
+        params = {"input_data": json.dumps({"list_info": list_info})}
+        async with get_client() as c:
+            return await c.get("/tags", params=params)
+
+    @app.tool()
+    async def add_request_tags(
+        request_id: Annotated[str, "Request ID"],
+        tags: Annotated[list[str], "Tag names or IDs; each must already exist (see list_tags)"],
+    ) -> dict[str, Any]:
+        """Add existing tags to a service request. SDP returns "Tag not found" for a name
+        that hasn't been created under Admin > Tags."""
+        refs = [{"id": t} if t.isdigit() else {"name": t} for t in tags]
+        async with get_client() as c:
+            return await c.put(f"/requests/{normalize_id(request_id)}/tag", {"tags": refs})
+
+    @app.tool()
     async def assign_request(
         request_id: Annotated[str, "Request ID"],
         technician: Annotated[
@@ -712,7 +760,8 @@ def register(app: FastMCP) -> None:
         request_id: Annotated[str, "Request ID"],
         level_id: Annotated[str, "Approval level ID (from list_request_approval_levels)"],
     ) -> dict[str, Any]:
-        """Delete an approval level (and its approvers) from a service request."""
+        """Delete an approval level (and its approvers) from a service request. Returns 403
+        for technicians without approval-management permission."""
         rid = normalize_id(request_id)
         async with get_client() as c:
             return await c.delete(f"/requests/{rid}/approval_levels/{level_id}")
