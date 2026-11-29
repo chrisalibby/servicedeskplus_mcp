@@ -4,7 +4,7 @@ An MCP (Model Context Protocol) server that exposes ManageEngine ServiceDesk Plu
 
 ## Features
 
-189 tools across twelve modules:
+190 tools across twelve modules:
 
 - **Service Requests** — full CRUD, close/assign/pick up/merge (irreversible)/summary; notes (add/list/get/edit/delete); tasks (add/list/get/update/delete); worklogs (add/list/update/delete); resolution get/update; attachments (list/download/upload); approval workflow (add/delete level + approver, send notification, approve/reject); problem, change (initiated/caused-by) and project associations and a combined association view; tags; trash restore and permanent purge; list views (`view` on `list_requests`) and request templates; unsent reply/forward drafts
 - **Tasks (all modules)** — list every task across modules with owner/status/due filters; get/create/update/delete standalone tasks or tasks under a request, problem, change, project or release (owner, group, priority, type, schedule, estimated effort); close, trigger, assign and mark; task dependencies; task attachments (list/download/delete)

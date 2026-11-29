@@ -257,11 +257,39 @@ async def test_add_request_note_options() -> None:
 
 
 @respx.mock
-async def test_delete_request_approval_level() -> None:
-    route = respx.delete(f"{BASE}/requests/7/approval_levels/2").mock(
+async def test_delete_request_approval_level_removes_approvers() -> None:
+    base = f"{BASE}/requests/7/approval_levels"
+    respx.get(f"{base}/2/approvals").mock(
+        return_value=httpx.Response(200, json={"approvals": [{"id": "10"}, {"id": "11"}]})
+    )
+    d10 = respx.delete(f"{base}/2/approvals/10").mock(return_value=httpx.Response(200, json={}))
+    d11 = respx.delete(f"{base}/2/approvals/11").mock(return_value=httpx.Response(200, json={}))
+    level = respx.delete(f"{base}/2").mock(return_value=httpx.Response(403, json={}))
+    respx.get(base).mock(return_value=httpx.Response(200, json={"approval_levels": []}))
+    r = await get_tool("delete_request_approval_level").fn(request_id="7", level_id="2")
+    assert r == {"deleted": True, "removed_approvals": ["10", "11"]}
+    assert d10.called and d11.called and not level.called
+
+
+@respx.mock
+async def test_delete_request_approval_level_stops_on_error() -> None:
+    base = f"{BASE}/requests/7/approval_levels"
+    respx.get(f"{base}/2/approvals").mock(
+        return_value=httpx.Response(200, json={"approvals": [{"id": "10"}]})
+    )
+    respx.delete(f"{base}/2/approvals/10").mock(
+        return_value=httpx.Response(403, json={"response_status": {"messages": []}})
+    )
+    r = await get_tool("delete_request_approval_level").fn(request_id="7", level_id="2")
+    assert "error" in r and r["failed_step"] == "delete approval 10"
+
+
+@respx.mock
+async def test_delete_request_approver() -> None:
+    route = respx.delete(f"{BASE}/requests/7/approval_levels/2/approvals/10").mock(
         return_value=httpx.Response(200, json={})
     )
-    await get_tool("delete_request_approval_level").fn(request_id="7", level_id="2")
+    await get_tool("delete_request_approver").fn(request_id="7", level_id="2", approval_id="10")
     assert route.called
 
 

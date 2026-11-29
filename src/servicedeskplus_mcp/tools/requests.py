@@ -760,11 +760,37 @@ def register(app: FastMCP) -> None:
         request_id: Annotated[str, "Request ID"],
         level_id: Annotated[str, "Approval level ID (from list_request_approval_levels)"],
     ) -> dict[str, Any]:
-        """Delete an approval level (and its approvers) from a service request. Returns 403
-        for technicians without approval-management permission."""
+        """Delete an approval level from a service request by removing all of its
+        approvers; SDP drops a level once it has none."""
         rid = normalize_id(request_id)
+        base = f"/requests/{rid}/approval_levels/{level_id}"
+        # A direct DELETE on the level 403s "User does not have this permission" even
+        # for SDAdmin; deleting its approvals is the supported route.
         async with get_client() as c:
-            return await c.delete(f"/requests/{rid}/approval_levels/{level_id}")
+            approvals = await c.get(f"{base}/approvals")
+            if "error" in approvals:
+                return approvals
+            removed = []
+            for a in approvals.get("approvals", []):
+                r = await c.delete(f"{base}/approvals/{a['id']}")
+                if "error" in r:
+                    return {**r, "failed_step": f"delete approval {a['id']}", "removed": removed}
+                removed.append(a["id"])
+            check = await c.get(f"/requests/{rid}/approval_levels")
+            remaining = [str(lv.get("id")) for lv in check.get("approval_levels", [])]
+            return {"deleted": str(level_id) not in remaining, "removed_approvals": removed}
+
+    @app.tool()
+    async def delete_request_approver(
+        request_id: Annotated[str, "Request ID"],
+        level_id: Annotated[str, "Approval level ID"],
+        approval_id: Annotated[str, "Approval ID (from list_request_approvals)"],
+    ) -> dict[str, Any]:
+        """Remove one approver from an approval level. Removing the last approver also
+        removes the level."""
+        path = f"/requests/{normalize_id(request_id)}/approval_levels/{level_id}"
+        async with get_client() as c:
+            return await c.delete(f"{path}/approvals/{approval_id}")
 
     @app.tool()
     async def add_request_approval_level(
