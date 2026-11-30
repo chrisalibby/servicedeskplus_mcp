@@ -10,13 +10,17 @@ _ASSET_SCHEMA = """# Asset write shape
 {
   "asset": {
     "name": "LAPTOP-042",
-    "serial_number": "CNU1234ABC",
+    "org_serial_number": "CNU1234ABC",
+    "asset_tag": "AT-0042",
+    "state": {"name": "In Use"},
+    "state_history_comments": "Issued to new hire",
     "product": {"id": "1001"},
     "product_type": {"id": "12"},
     "vendor": {"name": "CDW"},
     "site": {"name": "Main Branch"},
     "department": {"name": "IT"},
-    "used_by": {"name": "jdoe"},
+    "user": {"email_id": "jdoe@example.com"},
+    "warranty_expiry": {"value": "1830297599000"},
     "asset_depreciation": {
       "depreciation_type": {"id": "1"},
       "useful_life": "36",
@@ -37,7 +41,13 @@ Field relationships:
   `asset_depreciation` — sending it explicitly 400s with "Extra key found in JSON", so it is
   never sent.
 - `depreciation_percent` also 400s ("Invalid Input" on `depreciation_detail`) and is not exposed.
-- `serial_number` filters in `list_assets` are exact-match only.
+- `serial_number`, `used_by` and `asset_state` are rejected ("Extra key found in JSON"); the
+  fields are `org_serial_number`, `user` and `state` (confirmed live 2026-11-30). Dates are
+  `{"value": "<epoch ms>"}`.
+- Per-asset sub-resources (costs, `_history`, software, connections, business services) live on
+  the product type's path, e.g. `/asset_laptops/{id}/costs`, not `/assets/{id}/costs`. The
+  plural comes from the asset's `product_type.api_plural_name`.
+- Lookup options for a field are at `{path}/{field}`, e.g. `/asset_laptops/{id}/costs/cost_factor`.
 """
 
 _CI_RELATIONSHIP_SCHEMA = """# CMDB configuration item write shape and relationships

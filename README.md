@@ -4,7 +4,7 @@ An MCP (Model Context Protocol) server that exposes ManageEngine ServiceDesk Plu
 
 ## Features
 
-190 tools across twelve modules:
+221 tools across twelve modules:
 
 - **Service Requests** — full CRUD, close/assign/pick up/merge (irreversible)/summary; notes (add/list/get/edit/delete); tasks (add/list/get/update/delete); worklogs (add/list/update/delete); resolution get/update; attachments (list/download/upload); approval workflow (add/delete level + approver, send notification, approve/reject); problem, change (initiated/caused-by) and project associations and a combined association view; tags; trash restore and permanent purge; list views (`view` on `list_requests`) and request templates; unsent reply/forward drafts
 - **Tasks (all modules)** — list every task across modules with owner/status/due filters; get/create/update/delete standalone tasks or tasks under a request, problem, change, project or release (owner, group, priority, type, schedule, estimated effort); close, trigger, assign and mark; task dependencies; task attachments (list/download/delete)
@@ -12,7 +12,7 @@ An MCP (Model Context Protocol) server that exposes ManageEngine ServiceDesk Plu
 - **Changes** — full CRUD + trash/restore/copy; notes, tasks, worklogs (same shape as requests); approve/reject; approval level listing
 - **Releases** — list/get/create/update/close; notes, tasks (stage required), worklogs
 - **Projects** — list/get/create/update/delete; milestones; tasks; member management (add/list/remove, with email-to-name verification); comments
-- **Assets** — full CRUD (delete is permanent) including depreciation fields (`depreciation_type`, `useful_life`, `salvage_value`) and `list_depreciation_types`; workstations (list/get)
+- **Assets** — full CRUD (delete is permanent) with state, assignee, dates, cost, custom fields and depreciation; asset history; costs (add/update/delete); installed software, contracts, network adapters and other per-asset records; asset connections and business-service links; linking assets to requests; loans (create/extend/return); software inventory (CRUD, installations, types/categories/license types); vendors and products (CRUD); asset states; workstations
 - **CMDB** — list/get/create/update/delete configuration items (module-scoped); list CI relationships *(adding relationships is unresolved on this instance — see Known limitations)*
 - **Knowledge Base (Solutions)** — search, get, create (topic required), update, two-step delete (trash then purge), approval status via update, attachment upload, topic create/list
 - **Contracts** — list/get/create/update

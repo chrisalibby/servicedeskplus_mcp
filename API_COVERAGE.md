@@ -314,6 +314,39 @@ API** — closing as a documented platform gap, not a missing tool.
 | List depreciation types | `GET /depreciation_types` | ✅ `list_depreciation_types` |
 | List workstations | `GET /workstations` | ✅ `list_workstations` |
 | Get workstation | `GET /workstations/{id}` | ✅ `get_workstation` |
+| Type-specific record | `GET /{api_plural_name}/{id}` (e.g. `/asset_laptops/{id}`) | ✅ `get_asset(full_details=True)` |
+| History | `GET /{type}/{id}/_history` | ✅ `get_asset_history` |
+| Costs | `GET/POST /{type}/{id}/costs`, `PUT/DELETE .../costs/{id}` (key `asset_sub_cost`) | ✅ `list_asset_related`, `add_asset_cost`, `update_asset_cost`, `delete_asset_cost` |
+| Contracts, depreciation values, software, service packs, network adapters, child assets | `GET /{type}/{id}/{relation}` | ✅ `list_asset_related` (contracts are read-only here) |
+| Connected assets | `POST`/`DELETE` (same body) `/{type}/{id}/asset_connections` | ✅ `link_asset`, `unlink_asset` |
+| Attached assets / components | `POST`/`DELETE` `/{type}/{id}/asset_attachments`, `component_attachments` | ✅ `link_asset(relation=attachment/component)`; untested (Internal Error on a projector parent; IT test assets blocked by the license cap) |
+| Business services | `POST`/`DELETE` (same body) `/{type}/{id}/business_service_connections` | ✅ `link_asset_business_service`, `unlink_asset_business_service` |
+| Request ↔ assets | `PUT /requests/{id}` with `assets` | ✅ `set_request_assets` |
+| Asset states | `GET /asset_states` | ✅ `list_asset_states` (create/update not exposed: admin config) |
+| Scan / re-scan | — | ❌ no `_scan` route found (Invalid URL) |
+
+### Loans
+
+| Operation | Endpoint | MCP tool |
+|---|---|---|
+| List / get | `GET /asset_loans`, `/asset_loans/{id}` | ✅ `list_asset_loans`, `get_asset_loan` |
+| Create | `POST /asset_loans` with `loaned_assets` | ✅ `create_asset_loan` |
+| Extend | `PUT /asset_loans/{id}` `extended_to` | ✅ `extend_asset_loan` |
+| Return | asset state change (`PUT /assets/{id}`) | ✅ `return_loaned_asset` |
+| Delete | `DELETE /asset_loans/{id}` | ❌ Invalid HTTP method |
+| Bookings | `GET /asset_bookings` | ❌ not exposed (none on this instance) |
+
+### Software, vendors, products
+
+| Operation | Endpoint | MCP tool |
+|---|---|---|
+| Software CRUD | `/softwares` | ✅ `list_software`, `get_software`, `create_software`, `update_software`, `delete_software` |
+| Installations | `GET /software_installations` (filter `software.id`) | ✅ `list_software_installations` |
+| Types / categories / license types | `/software_types`, `/software_categories`, `/software_license_types` | ✅ `list_software_lookups` |
+| Software licenses | `/software_licenses` | ❌ "Internal Error"; `/license_agreements` returns ids only |
+| Vendors CRUD | `/vendors` | ✅ `list_vendors`, `get_vendor`, `create_vendor`, `update_vendor`, `delete_vendor` |
+| Products write | `POST/PUT/DELETE /products` (`all_product_type` mandatory) | ✅ `create_product`, `update_product`, `delete_product` |
+| Discovery (domains, networks) | `/domains`, `/networks` | ❌ not exposed: scan configuration holds credentials |
 
 ---
 
@@ -447,7 +480,7 @@ These endpoints exist in the cloud API and share the same path structure. Availa
 | Changes | 26 | Core CRUD + trash/restore/copy (added — trash+restore confirmed live on an existing test change, copy unverified) + notes (add/list/edit/get/delete), tasks (add/list/get/update/delete), worklogs (add/list/update/delete), approve/reject, list approval levels (read-only, endpoint valid but returns Internal Error on changes with no configured levels). List pending approvals (flat path) re-confirmed unavailable on this instance across 5 path variants — docstring now points to list_change_approval_levels. Approval-level write ops (add/edit/delete/approver) documented only — not implemented (change-create is rate-limited on this instance, couldn't safely verify). |
 | Releases | 12 | Core CRUD + notes (add/list/edit), tasks (add/list, stage required), worklogs (add/list), close (permission-gated on this instance). No approval-level management. |
 | Projects | 14 | Core CRUD (delete is permanent — no move_to_trash endpoint) + milestones (add/list), tasks (add/list, no stage requirement), members (add/list/remove, email resolution bug root-caused and fixed with verify+rollback), comments (add/list, `content` field). Confirmed live. |
-| Assets | 8 | Core CRUD + delete (added, permanent) + depreciation fields + depreciation types + workstations. |
+| Assets | 39 | CRUD, history, costs, per-asset related records, connections and business-service links, request linking, loans, software inventory, vendors, product writes, states, workstations. Confirmed live 2026-11-30 except attachment/component links. |
 | CMDB | 7 | List/get/create/update/delete all covered (delete added, permanent). Relationship listing works; adding relationships still unresolved. |
 | Solutions | 8 | Read/create/update, approve-reject (via update_solution), topic create, attachment upload. Delete confirmed live (two-step move-to-trash then purge); publish is cloud-only (404). |
 | Contracts + Purchase Orders | 8 | Full list/get/create/update for both (PO writes added). No contract renewal or PO receive/approve workflow actions. |

@@ -95,9 +95,21 @@ the approver for real, so only point this at people who should actually receive 
 > "Set the depreciation on that asset to straight-line over 36 months, salvage value $100."
 > "Look up the asset with serial number CNU1234ABC."
 
+> "Show me the history and installed software for asset 1001."
+> "Add a $45 service cost to that laptop for the fan replacement."
+> "Link asset 1001 to RE-50123."
+> "Loan the loaner hotspot to jdoe@example.com until Friday." / "Mark it returned."
+> "Mark the software 'Example Toolbar' as Prohibited."
+
 Products and product types can be given by name — they're resolved against the live catalog
 (with close-match suggestions if the name doesn't match anything). Asset deletion is
 **permanent**, unlike request deletion (which only trashes).
+
+Assigning an asset takes the user's email, name or ID; changing its state takes an optional
+`state_comment` that lands in the asset history. To loan an asset it must be loanable and have
+`retain_user_site` off (`update_asset(loanable=True, retain_user_site=False)`). Returning a loan
+moves the asset back to In Store; SDP closes the loan once every asset on it is back. Loans
+can't be deleted through the API.
 
 ### Purchase orders and contracts
 
