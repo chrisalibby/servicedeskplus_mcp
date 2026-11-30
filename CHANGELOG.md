@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); dates are YYYY-
 
 ### Fixed
 
+- **`list_requesters` and `get_requester` always failed**: `/requesters` returns 404 "Invalid URL" on this instance. Replaced by `list_contacts` and `get_contact`, which use `/users`.
 - **`update_request_resolution` used the wrong HTTP method** — it sent `PUT /requests/{id}/resolutions`, which this instance rejects (`4021 "Invalid HTTP method"`). It now sends `POST`, which both sets a new resolution and replaces an existing one (confirmed live 2026-10-06 on request #49107).
 - **`list_requests` filters can now be combined.** SDP rejects multi-criteria searches with "Invalid Input" unless each criterion after the first carries `logical_operator: "AND"`. The tool now adds it, so status, technician, search, category and date filters work together. The same fix applies to `list_assets` and the admin list tools. Previously documented as an SDP limitation; it wasn't.
 - **Dates were converted at UTC midnight.** On a US instance that stored contract dates a day early. New `SDP_TIMEZONE` setting (IANA name, default `UTC`) controls how plain dates are interpreted; contract `to_date` is stored as end of day. Dates may also be passed as epoch milliseconds.
@@ -20,6 +21,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); dates are YYYY-
 - Errors now include the HTTP method and path (`request`), and a successful response that isn't JSON returns an error with the start of the body instead of raising.
 
 ### Added
+
+- **Contact tools** (new `contacts` module, backed by `/users`): `list_contacts` (name, email, login, department, site, job title, manager email, mobile and VIP filters; summary or full records), `get_contact` (by ID, email or login), `create_contact` (refuses an email that already exists; manager by email or ID), `update_contact` (cost per hour, service-request approver, custom fields).
 
 - **Cross-module task tools** (new `tasks` module): `list_tasks` (every task across modules; owner, status, title and due filters), `get_task`, `create_task`, `update_task`, `delete_task`, `close_task`, `trigger_task`, `assign_task` (owner/group, or marked owner/group), `list_task_dependencies`, `add_task_dependency`, `remove_task_dependency`, `list_task_attachments`, `get_task_attachment_content`, `delete_task_attachment`. They work on standalone tasks and on request, problem, change, project and release tasks, which also gives project and release tasks get/update/delete. `create_task`/`update_task` take group, priority, type, schedule, estimated effort and progress.
 - **Request tools:** `restore_request`, `purge_request` (permanent delete from trash), `get_request_associations`, `list_request_filters`, `list_request_templates`, `list_request_drafts`/`add_request_draft`/`delete_request_draft` (saved, unsent drafts), `delete_request_approval_level` (removes the level's approvers, since SDP refuses a direct level delete even for admins), `delete_request_approver`, `associate_project`/`dissociate_project`, `list_tags`/`add_request_tags`. `list_requests` takes `view` (a list view name); `create_request` takes `template`; `add_request_note` takes `mark_first_response` and `add_to_linked_requests`.

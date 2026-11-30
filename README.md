@@ -4,7 +4,7 @@ An MCP (Model Context Protocol) server that exposes ManageEngine ServiceDesk Plu
 
 ## Features
 
-221 tools across twelve modules:
+223 tools across thirteen modules:
 
 - **Service Requests** — full CRUD, close/assign/pick up/merge (irreversible)/summary; notes (add/list/get/edit/delete); tasks (add/list/get/update/delete); worklogs (add/list/update/delete); resolution get/update; attachments (list/download/upload); approval workflow (add/delete level + approver, send notification, approve/reject); problem, change (initiated/caused-by) and project associations and a combined association view; tags; trash restore and permanent purge; list views (`view` on `list_requests`) and request templates; unsent reply/forward drafts
 - **Tasks (all modules)** — list every task across modules with owner/status/due filters; get/create/update/delete standalone tasks or tasks under a request, problem, change, project or release (owner, group, priority, type, schedule, estimated effort); close, trigger, assign and mark; task dependencies; task attachments (list/download/delete)
@@ -17,7 +17,8 @@ An MCP (Model Context Protocol) server that exposes ManageEngine ServiceDesk Plu
 - **Knowledge Base (Solutions)** — search, get, create (topic required), update, two-step delete (trash then purge), approval status via update, attachment upload, topic create/list
 - **Contracts** — list/get/create/update
 - **Purchase Orders** — full CRUD (list/get/create/update)
-- **Admin lookups** — requesters, technicians, sites, categories, subcategories, priorities, statuses, urgencies, departments, announcements, products, product types, closure codes, change types, depreciation types
+- **Contacts** — search the user directory (name, email, login, department, site, job title, manager, VIP, mobile), get by ID/email/login, create (with duplicate-email check), update the few fields SDP allows. SDP keeps name, email, phone, title, department and manager read-only after creation, and contacts can't be deleted through the API
+- **Admin lookups** — technicians, sites, categories, subcategories, priorities, statuses, urgencies, departments, announcements, products, product types, closure codes, change types, depreciation types
 
 ### MCP schema resources
 

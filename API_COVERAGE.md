@@ -394,7 +394,7 @@ API** — closing as a documented platform gap, not a missing tool.
 
 | Resource | List | Get | Create / Update / Delete |
 |---|---|---|---|
-| Requesters | ✅ `list_requesters` | ✅ `get_requester` | ❌ |
+| Contacts (`/users`) | ✅ `list_contacts` | ✅ `get_contact` (ID, email or login) | ✅ `create_contact`; ⚠️ `update_contact` limited to cost per hour, approver flag, custom fields (directory fields are read-only after creation); ❌ delete (403). `/requesters` 404s here. |
 | Technicians | ✅ `list_technicians` | ✅ `get_technician` | ❌ |
 | Users (convert to technician) | — | — | ❌ |
 
@@ -484,5 +484,6 @@ These endpoints exist in the cloud API and share the same path structure. Availa
 | CMDB | 7 | List/get/create/update/delete all covered (delete added, permanent). Relationship listing works; adding relationships still unresolved. |
 | Solutions | 8 | Read/create/update, approve-reject (via update_solution), topic create, attachment upload. Delete confirmed live (two-step move-to-trash then purge); publish is cloud-only (404). |
 | Contracts + Purchase Orders | 8 | Full list/get/create/update for both (PO writes added). No contract renewal or PO receive/approve workflow actions. |
-| Admin / Lookup | 19 | List/get only. Includes products (list/get), product types, closure codes and change types (added, confirmed live). No user/group management. Change risks confirmed unavailable on this instance (404). |
+| Contacts | 4 | List (filters), get (ID/email/login), create, limited update. No delete: SDP returns 403. Confirmed live 2026-11-30. |
+| Admin / Lookup | 17 | List/get only. Contacts moved to their own module. Includes products (list/get), product types, closure codes and change types (added, confirmed live). No user/group management. Change risks confirmed unavailable on this instance (404). |
 | **Total** | **162** | |

@@ -28,22 +28,6 @@ async def _paged_list(
 
 def register(app: FastMCP) -> None:
     @app.tool()
-    async def list_requesters(
-        page: Annotated[int, "Page number (1-based)"] = 1,
-        page_size: Annotated[int, "Results per page (max 100)"] = 25,
-    ) -> dict[str, Any]:
-        """List all requesters (end users)."""
-        return await _paged_list("/requesters", page, page_size)
-
-    @app.tool()
-    async def get_requester(
-        requester_id: Annotated[str, "Requester ID"],
-    ) -> dict[str, Any]:
-        """Get a single requester by ID."""
-        async with get_client() as c:
-            return await c.get(f"/requesters/{requester_id}")
-
-    @app.tool()
     async def list_technicians(
         page: Annotated[int, "Page number (1-based)"] = 1,
         page_size: Annotated[int, "Results per page (max 100)"] = 25,

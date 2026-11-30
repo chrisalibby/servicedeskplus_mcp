@@ -111,6 +111,19 @@ Assigning an asset takes the user's email, name or ID; changing its state takes 
 moves the asset back to In Store; SDP closes the loan once every asset on it is back. Loans
 can't be deleted through the API.
 
+### Contacts
+
+> "Who is jdoe@example.com?"
+> "List everyone in Accounting at the Main Office."
+> "Who reports to Sam Boss (sboss@example.com)?"
+> "Find the VIP users."
+> "Add a contact for Jane Doe, jdoe@example.com, Teller in Lending, reporting to sboss@example.com."
+
+Contacts are SDP's user directory (`/users`). Once a contact exists, SDP treats name, email,
+phone, job title, department, manager, VIP and employee ID as directory fields and refuses to
+change them through the API, and the API can't delete a contact; fix or remove one in the SDP
+UI. Give a manager by email, not name: several accounts can share a display name.
+
 ### Purchase orders and contracts
 
 > "List open purchase orders."
