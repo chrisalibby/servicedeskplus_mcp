@@ -149,6 +149,27 @@ Creating a solution article requires a topic — if none fits, create one first 
 knowledge base topic called 'Onboarding'"). Deleting an article is two steps under the hood
 (move to trash, then purge) but Claude handles both as one request.
 
+> "Which approved articles mention 'certificate' in the body?"
+> "Set a review date of June 1 on article 143 and make me the owner."
+> "Which requests has article 143 been applied to?"
+> "Comment on article 143 that the screenshots are out of date."
+
+Likes/dislikes and linking related articles aren't available through the API here; related
+articles can be read but not added.
+
+### Preventive maintenance
+
+> "What preventive maintenance schedules run this month?"
+> "Which maintenance schedules are suspended?"
+> "Create a maintenance schedule that raises 'Check firewall firmware' every first of the
+> month at 8am, category Servers / File Shares, assigned to me."
+> "Change the patch check to run every Tuesday until the end of next year."
+> "Suspend the Christmas Clubs schedule."
+
+Schedules raise a request each time they run. Monthly schedules use days of the month (the
+API rejects "first Monday"-style rules). Changing part of a schedule keeps the rest. "Run it
+now" creates a real request immediately.
+
 ## Quirks to know
 
 - **Date filters don't combine.** `list_requests` with `opened_after`/`opened_before`/

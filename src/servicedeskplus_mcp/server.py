@@ -13,6 +13,7 @@ from .tools import (
     cmdb,
     contacts,
     contracts,
+    maintenance,
     problems,
     projects,
     releases,
@@ -40,6 +41,7 @@ assets.register(mcp)
 cmdb.register(mcp)
 contacts.register(mcp)
 contracts.register(mcp)
+maintenance.register(mcp)
 solutions.register(mcp)
 tasks.register(mcp)
 admin.register(mcp)

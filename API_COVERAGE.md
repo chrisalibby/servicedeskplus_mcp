@@ -381,10 +381,29 @@ API** — closing as a documented platform gap, not a missing tool.
 | Approve / reject | `PUT /solutions/{id}` with `approval_status: {"name": ...}` | ✅ via `update_solution` — the cloud-style `_approve`/`_reject` action sub-routes exist on this instance (400, not 404) but reject the payload shapes tried; plain field update works and was used instead |
 | Publish (🔵 cloud-only) | `PUT /solutions/{id}/_publish` | ❌ confirmed 404 "Invalid URL" on this instance |
 | Delete | `DELETE /solutions/{id}/_move_to_trash` then `DELETE /solutions/{id}` | ✅ `delete_solution` — two-step flow confirmed live; a bare `DELETE /solutions/{id}` 400s "Not in trash" until the article is moved to trash first |
-| Like / dislike (🔵 cloud-inferred) | `PUT /solutions/{id}/_like` etc. | ❌ not probed |
+| Like / dislike | `PUT /solutions/{id}/_like`, `_dislike` | ❌ 403 for a technician key |
+| Comments | `GET/POST /solutions/{id}/comments`, `PUT/DELETE .../comments/{id}` | ✅ `list_solution_comments`, `add_solution_comment`, `update_solution_comment`, `delete_solution_comment` |
+| Related articles, applied requests, history, attachments | `GET /solutions/{id}/solution_relations`, `associated_requests`, `history`, `attachments` | ✅ `list_solution_related` (read only; adding a related article fails in every body shape tried) |
+| Versions | `/solutions/{id}/versions` | ❌ 400 on this instance |
 | List topics | `GET /topics` | ✅ `list_solution_topics` |
+| Get / update / delete topic | `GET/PUT/DELETE /topics/{id}` | ✅ `get_solution_topic`, `update_solution_topic`, `delete_solution_topic` (delete refused while the topic has articles) |
 | Create topic | `POST /topics` | ✅ `create_solution_topic` |
 | Upload attachment | `PUT /solutions/{id}/upload` (not `/attachments` — that 404s) | ✅ `add_solution_attachment` |
+
+---
+
+## Preventive maintenance
+
+| Operation | Endpoint | MCP tool |
+|---|---|---|
+| List | `GET /request_maintenances` | ✅ `list_maintenance_schedules` |
+| Get | `GET /request_maintenances/{id}` | ✅ `get_maintenance_schedule` |
+| Create | `POST /request_maintenances` | ✅ `create_maintenance_schedule` |
+| Update | `PUT /request_maintenances/{id}` | ✅ `update_maintenance_schedule` |
+| Suspend / enable | `PUT .../_suspend`, `PUT .../_enable` (bodyless) | ✅ `suspend_maintenance_schedule`, `enable_maintenance_schedule` |
+| Delete | `DELETE /request_maintenances/{id}` | ✅ `delete_maintenance_schedule` |
+| Run now | `GET .../_execute_now` | ⚠️ `run_maintenance_schedule_now`, unverified (raises a real request) |
+| Change maintenance | `/change_maintenances` | ❌ bodyless 400 on this instance |
 
 ---
 
@@ -482,7 +501,8 @@ These endpoints exist in the cloud API and share the same path structure. Availa
 | Projects | 14 | Core CRUD (delete is permanent — no move_to_trash endpoint) + milestones (add/list), tasks (add/list, no stage requirement), members (add/list/remove, email resolution bug root-caused and fixed with verify+rollback), comments (add/list, `content` field). Confirmed live. |
 | Assets | 39 | CRUD, history, costs, per-asset related records, connections and business-service links, request linking, loans, software inventory, vendors, product writes, states, workstations. Confirmed live 2026-11-30 except attachment/component links. |
 | CMDB | 7 | List/get/create/update/delete all covered (delete added, permanent). Relationship listing works; adding relationships still unresolved. |
-| Solutions | 8 | Read/create/update, approve-reject (via update_solution), topic create, attachment upload. Delete confirmed live (two-step move-to-trash then purge); publish is cloud-only (404). |
+| Solutions | 18 | Search with filters, get/create/update (approval, public flag, review/expiry dates, owners), two-step delete, comments CRUD, related records (read), attachment upload, topic CRUD. Confirmed live 2026-12-02. Like/dislike 403; adding related articles unresolved; publish is cloud-only (404). |
+| Preventive maintenance | 8 | Scheduled-request CRUD, suspend/enable, run now (unverified). Confirmed live 2026-12-02. |
 | Contracts + Purchase Orders | 8 | Full list/get/create/update for both (PO writes added). No contract renewal or PO receive/approve workflow actions. |
 | Contacts | 4 | List (filters), get (ID/email/login), create, limited update. No delete: SDP returns 403. Confirmed live 2026-11-30. |
 | Admin / Lookup | 17 | List/get only. Contacts moved to their own module. Includes products (list/get), product types, closure codes and change types (added, confirmed live). No user/group management. Change risks confirmed unavailable on this instance (404). |

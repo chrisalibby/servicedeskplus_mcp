@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); dates are YYYY-
 
 ### Fixed
 
+- **`search_solutions` and `list_solution_topics` paging was 0-based**, so page 2 repeated a row. Fixed. A topic parent given by name now works (SDP accepts only an ID; the tool looks it up).
 - **`list_requesters` and `get_requester` always failed**: `/requesters` returns 404 "Invalid URL" on this instance. Replaced by `list_contacts` and `get_contact`, which use `/users`.
 - **`update_request_resolution` used the wrong HTTP method** — it sent `PUT /requests/{id}/resolutions`, which this instance rejects (`4021 "Invalid HTTP method"`). It now sends `POST`, which both sets a new resolution and replaces an existing one (confirmed live 2026-10-06 on request #49107).
 - **`list_requests` filters can now be combined.** SDP rejects multi-criteria searches with "Invalid Input" unless each criterion after the first carries `logical_operator: "AND"`. The tool now adds it, so status, technician, search, category and date filters work together. The same fix applies to `list_assets` and the admin list tools. Previously documented as an SDP limitation; it wasn't.
@@ -21,6 +22,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/); dates are YYYY-
 - Errors now include the HTTP method and path (`request`), and a successful response that isn't JSON returns an error with the start of the body instead of raising.
 
 ### Added
+
+- **Preventive maintenance tools** (new `maintenance` module, `/request_maintenances`): `list_maintenance_schedules` (name, subject and enabled/suspended filters; next and last run), `get_maintenance_schedule`, `create_maintenance_schedule` (once/daily/weekly/monthly/yearly with weekday, day-of-month and month names, end date or run count), `update_maintenance_schedule` (unchanged schedule parts are kept), `suspend_maintenance_schedule`, `enable_maintenance_schedule`, `delete_maintenance_schedule`, `run_maintenance_schedule_now`.
+- **Knowledge base tools:** `list_solution_related` (related articles, applied requests, history, attachments), `list_solution_comments`/`add_solution_comment`/`update_solution_comment`/`delete_solution_comment`, `get_solution_topic`/`update_solution_topic`/`delete_solution_topic`. `search_solutions` filters on title, keywords or description plus topic, approval status, public flag and author, with sorting. `create_solution`/`update_solution` take public flag, review and expiry dates, and owners (email or name); topics resolve by name or ID. `create_solution_topic` takes a parent by name.
 
 - **Contact tools** (new `contacts` module, backed by `/users`): `list_contacts` (name, email, login, department, site, job title, manager email, mobile and VIP filters; summary or full records), `get_contact` (by ID, email or login), `create_contact` (refuses an email that already exists; manager by email or ID), `update_contact` (cost per hour, service-request approver, custom fields).
 
