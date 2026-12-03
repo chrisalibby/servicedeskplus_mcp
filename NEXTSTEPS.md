@@ -1,6 +1,60 @@
 # Next Steps
 
-## Current state (as of 2026-08-01)
+## Handoff (2026-12-03): where things stand
+
+Branch `backlog-phase1` (not yet merged to `main`). 239 tools in fourteen modules; 332 unit
+tests pass; ruff and pyright are clean. Integration suite last run 2026-08-01, so it is stale.
+Since 2026-08-01 this branch added: tasks, request extras (approvals, drafts, projects, tags,
+pickup, restore/purge), the asset API (sub-resources, loans, software, vendors, products),
+contacts backed by `/users` (replacing the broken requester tools), preventive maintenance
+(`/request_maintenances`), and knowledge-base extras (comments, related records, topic CRUD,
+search filters). Live findings for all of these are in the CLAUDE.md quirks table and
+API_COVERAGE.md.
+
+### On hold
+- Software license tools (`/software_licenses`): read-by-id works; the list endpoint needs
+  `list_info.fields_required` and was throttled after heavy probing on 2026-11-30.
+
+### Bug to fix first
+- 0-based `start_index` paging still in `changes.py`, `problems.py`, `admin.py`, `cmdb.py`,
+  `releases.py`, `contracts.py`, `requests.py` and `projects.py`. SDP is 1-based, so page 2
+  repeats the last row of page 1. Use `(page - 1) * page_size + 1` as in `contacts.py`, and
+  add tests.
+
+### API works, no tool yet (cheap)
+- Releases: trash/restore/delete (`DELETE /releases/{id}/move_to_trash` confirmed), note
+  get/delete, worklog update/delete, summary/history.
+- Contract and purchase-order delete (`DELETE /contracts/{id}`, `/purchase_orders/{id}`
+  confirmed).
+- Project milestone and comment get/update/delete (only add/list exist; unprobed).
+- Change permanent delete and pickup.
+
+### Exists but not working or unverified here
+- Change approval-level add/edit/delete, approvers, notification: documented, not built
+  (testing needs a change; `POST /changes` is rate-limited).
+- `add_request_worklog` (400 every shape), `add_ci_relationship` (400 on `api_name`; delete
+  not built), `close_release` (403 for technician), `list_pending_approvals` (4007).
+- `run_maintenance_schedule_now`: built, untested because it raises a real request. Needs
+  Chris's OK.
+- Asset attachment/component links untested.
+
+### In the API docs, never probed here
+- Release approval levels; task worklogs on project/change/release tasks.
+- Announcement writes; request checklists and checklist templates; technician unavailability;
+  work delegation; space management; custom modules.
+- Get-by-id and writes for lookup tables (sites, departments, categories, priorities, ...).
+- Technician create/update and convert-user-to-technician (left alone: license impact).
+
+### Confirmed unavailable on this instance
+Problem approvals, change risks, `/groups`, `/requesters`, change maintenance, solution
+publish/versions, solution like/dislike (403), contact delete (403) and directory-field edits,
+related-article add, asset loan delete, request reply/forward.
+
+### Suggested order
+1. Paging fix. 2. The cheap tools above. 3. Probe checklists, announcements and technician
+unavailability (read-only first). 4. Re-run the integration suite.
+
+## Previous state (as of 2026-08-01)
 
 Integration tested against `sdp.example.com` (tested SDP on-prem instance).
 All unit tests pass (234). Integration tests: 52+ pass (added note get/delete roundtrip
